@@ -59,7 +59,13 @@ Parle français au créateur. Tout ce qui est dit ou écrit dans la vidéo est e
    - deux ou trois lieux réutilisables pour le pilote, et ce que la caméra doit y lire ;
    - un motif récurrent (objet, son ou lumière) qui servira d’indice ;
    - les décisions de fidélité : les noms canon gardés, ce qui est inventé. Écris la narration avec tes mots, sans recopier les dialogues de l’œuvre.
-4. Enchaîne sur les pitchs.
+4. **⏸ Musiques de l’univers, à chercher par le créateur.** Demande-lui de trouver les musiques de l’anime, du jeu ou de l’univers choisi : la bande originale, ou à défaut des morceaux du même style. Donne-lui une courte liste de ce qu’il faut chercher, avec les titres que tu connais :
+   - un thème du quotidien pour l’installation ;
+   - un thème de tension ou de mystère pour l’escalade ;
+   - le thème d’un personnage pour son entrée ou pour le twist.
+
+   Il dépose les fichiers MP3 ou WAV dans `Series/<slug>/Musiques/`. Ne télécharge aucune musique toi-même. Note chaque morceau dans la bible : titre, œuvre, usage prévu et provenance. Les pitchs et le script peuvent avancer en attendant : seul l’habillage en a besoin.
+5. Enchaîne sur les pitchs.
 
 ## 3 · Pitchs et script
 
@@ -104,7 +110,7 @@ Chaque étape s’arrête sur un point de contrôle montré au créateur. Le dé
 | 2 | Casting et décor | MCP Roblox, dans la place de la série | Pour chaque personnage, compare deux ou trois tenues du catalogue sur une planche, puis teste la gagnante sur le rig à côté de ses partenaires. Rig R6, tête classique, décal `face`, attribut `DefaultFace`. Pour le décor, construis d’abord les volumes utiles au mouvement, puis les détails vus par la caméra. **Montre le groupe, un gros plan et le décor en 9:16.** |
 | 3 | Plans | `Studio/Shots.lua` avec `D.W(ligne, mot)`, et `Studio/Timing.lua` produit par le montage voix | Recopie-les en Edit dans les ModuleScripts, sauvegarde, puis lance un nouveau Play (Roblox garde les modules en cache). Laisse au moins 4,05 studs entre deux acteurs côte à côte, ou 1,05 stud en profondeur. Teste le début, le milieu et la fin de chaque geste pour repérer les corps qui se traversent. **Montre la planche contact des plans en 9:16.** |
 | 4 | Prises | `D.takes(...)`, puis `D.play(2.2, {first, last, hold = 3.2, longHold = 4, speed = 0.25, rotate = true})` avec la capture vidéo | 22,5 s de capture au plus. Garde le noir puis le flash. Compare la durée enregistrée à la durée prévue. Inscris dans `prises.json` le JSON exact renvoyé par `D.play`. |
-| 5 | Habillage | `EP/habillage.json` : mots clés rouges, cartes, musique (`"type": "music"`), bruitages | Un bruitage marquant toutes les 7 à 10 s. Le drop musical sur le mot du twist. Note la provenance de chaque son. Un son à générer passe par un devis. |
+| 5 | Habillage | `EP/habillage.json` : mots clés rouges, cartes, musique (`"type": "music"`, fichier `../Musiques/<morceau>` trouvé par le créateur à la section 2), bruitages | Si `Musiques/` est vide, rappelle cette étape au créateur avant de monter. Un bruitage marquant toutes les 7 à 10 s. Le drop musical sur le mot du twist. Note la provenance de chaque son. Un son à générer passe par un devis. |
 | 6 | Rendu | `PY outils/rendu.py EP N` → `Rendus/vNN/film.mp4` | Planche à 2 images/s, mesure `ebur128` (−14 LUFS, −1,5 dBTP), dernier mot écouté jusqu’au bout, puis la boucle vers la ligne 1. **Présente le MP4 en séparant ce que tu as vu, écouté et mesuré.** |
 
 ### La voix, par le MCP ElevenLabs
