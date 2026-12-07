@@ -146,6 +146,14 @@ function D.setup()
 			if s:IsA("Model") and s:FindFirstChild("HumanoidRootPart") then
 				local m = s:Clone()
 				m.PrimaryPart = m.HumanoidRootPart; m.HumanoidRootPart.Anchored = true
+				local head = m:FindFirstChild("Head")
+				if head and not head:FindFirstChild("face") then
+					local face = Instance.new("Decal")
+					face.Name = "face"
+					face.Face = Enum.NormalId.Front
+					face.Texture = m:GetAttribute("DefaultFace") or Faces.neutral
+					face.Parent = head
+				end
 				local hum = m:FindFirstChildOfClass("Humanoid")
 				if hum then hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None end
 				baseJoints(m)

@@ -1,2 +1,28 @@
--- Associate your expression names with texture IDs you can use in this place.
-return {}
+-- AltiWyre face pack (Creator Store 6557969904) - named expressions
+return {
+	annoyed = "rbxassetid://6553092869",
+	blank = "rbxassetid://6553092722",
+	calm = "rbxassetid://10685555492",
+	evil = "rbxassetid://6443736604",
+	grin = "rbxassetid://6443708593",
+	grumpy = "rbxassetid://7802851702",
+	happy = "rbxassetid://6443746699",
+	laugh = "rbxassetid://96927806253431",
+	nervous = "rbxassetid://6443709778",
+	neutral = "rbxassetid://7802853058",
+	neutral_small = "rbxassetid://6553092811",
+	sad = "rbxassetid://6443758038",
+	scared = "rbxassetid://6375863850",
+	shocked = "rbxassetid://6443747109",
+	shy_worried = "rbxassetid://6557910673",
+	skeptical = "rbxassetid://6443709309",
+	sleepy = "rbxassetid://10151306767",
+	smile_closed = "rbxassetid://10150887225",
+	smug = "rbxassetid://6443770957",
+	tired = "rbxassetid://6443709454",
+	tired_smile = "rbxassetid://6511108957",
+	tongue = "rbxassetid://10151062442",
+	unimpressed = "rbxassetid://6557922777",
+	wide_nervous = "rbxassetid://10685555064",
+	weary = "rbxassetid://6511105730",
+}

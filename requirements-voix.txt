@@ -1,0 +1,7 @@
+# Minutage mot à mot des prises de voix (Whisper, sur ce PC).
+# faster-whisper lui-même est installé à part, sans dépendances : voir setup.py.
+ctranslate2>=4,<5
+tokenizers>=0.13,<1
+huggingface-hub>=0.21
+numpy
+av>=11

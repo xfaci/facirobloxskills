@@ -10,6 +10,7 @@ import tempfile
 from pathlib import Path
 from PIL import Image
 from habillage import W, H, Overlays, anchor
+import banniere
 
 FPS = 30
 
@@ -65,10 +66,32 @@ def segments(ep, timing, records):
     return result
 
 
+def music_envelope(timing, path):
+    """Mono envelope on the film clock, at 1 ms resolution."""
+    from array import array
+    import sys
+    import wave
+    rate = 1000
+    values = array("h", [32767]) * (math.ceil(timing["duration"] * rate) + 1)
+    floor = 10 ** (-7 / 20)
+    for line in timing["lines"]:
+        for word in line["words"]:
+            start, end = round(word["start"]*rate), round(word["end"]*rate)
+            for i in range(max(0, start), min(len(values), end + 250)):
+                depth = min(1, (i-start)/20, (end+250-i)/250)
+                values[i] = min(values[i], round(32767 * (1-(1-floor)*depth)))
+    if sys.byteorder == "big":
+        values.byteswap()
+    with wave.open(str(path), "wb") as file:
+        file.setparams((1, 2, rate, 0, "NONE", "not compressed"))
+        file.writeframes(values.tobytes())
+
+
 def audio(ep, timing, style, output):
     duration = timing["duration"]
     inputs = ["-i",ep / "Audio/voice.wav"]
     filters = ["[0:a]aresample=48000,aformat=channel_layouts=stereo[a0]"]
+    music = [i for i, obj in enumerate(style["audio"], 1) if obj.get("type") == "music"]
     for i,obj in enumerate(style["audio"],1):
         start = anchor(obj, timing) + obj.get("offset",0)
         if not 0 <= start < duration:
@@ -85,8 +108,15 @@ def audio(ep, timing, style, output):
                 fades += f",afade=t={kind}:st={0 if kind == 'in' else span-d}:d={d}"
         delay = round(start*1000)
         filters.append(f"[{i}:a]atrim=start={offset}:duration={span},asetpts=PTS-STARTPTS,aresample=48000,"
-                       f"aformat=channel_layouts=stereo,volume={obj['gain_db']}dB{fades},adelay={delay}|{delay}[a{i}]")
+                       f"aformat=channel_layouts=stereo,volume={obj.get('gain_db', -14 if i in music else 0)}dB{fades},adelay={delay}|{delay}[{'bed' if i in music else 'a'}{i}]")
     count = 1+len(style["audio"])
+    if music:
+        envelope = output.with_name("enveloppe.wav")
+        music_envelope(timing, envelope)
+        inputs.extend(["-i", envelope])
+        channels = "".join(f"[env{i}]" for i in music)
+        filters.append(f"[{count}:a]aresample=48000,pan=stereo|c0=c0|c1=c0,asplit={len(music)}{channels}")
+        filters.extend(f"[bed{i}][env{i}]amultiply[a{i}]" for i in music)
     mix = "".join(f"[a{i}]" for i in range(count)) + f"amix=inputs={count}:normalize=0:duration=first"
     raw = output.with_name("premix.wav")
     ff([*inputs,"-filter_complex",";".join(filters+[mix+"[m]"]),"-map","[m]","-ar","48000",raw])
@@ -173,6 +203,8 @@ if __name__ == "__main__":
     args = p.parse_args()
     if args.version < 1:
         p.error("La version commence à 1.")
+    banniere.utf8()
+    banniere.entete("MP4", f"rendu v{args.version:02d}")
     try:
         render(args.episode,args.version)
     except (OSError,ValueError,KeyError,IndexError,subprocess.CalledProcessError) as err:

@@ -28,3 +28,5 @@ jobs:
         run: command -v ffmpeg || brew install ffmpeg
       - run: python -m pip install -r requirements.txt
       - run: python tests/controle.py
+      - run: python tests/verification.py
+      - run: python tests/lancement.py

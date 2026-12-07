@@ -1,5 +1,6 @@
 /Mon studio/
 /.venv/
+/.modeles/
 /.env
 .env.*
 .claude/settings.local.json

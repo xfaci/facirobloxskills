@@ -1,6 +1,6 @@
 # Série · {serie}
 
-**Prochain geste** · Choisir la situation du pilote.
+**Prochain geste** · Choisir une des trois règles « In this town » pour le pilote.
 **Dernier fichier contrôlé** ·
 **Place de travail** · [Ouvrir la place de la série](Studio/Serie.rbxlx)
 

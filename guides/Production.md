@@ -6,15 +6,39 @@ Toutes les commandes se lancent à la racine du kit. Dans les exemples, **PY** r
 
 Exécute `PY outils/projet.py episode ma-serie 1`. Le dossier de série contient la bible et sa place Studio, le dossier d’épisode contient sa fiche, le découpage, les bruts, l’audio et les rendus. La commande peut être relancée sur le même numéro. Écris avec [la méthode narrative](Histoires.md).
 
-Dans `script.json`, remplis la liste `lines` dans l’ordre. Chaque entrée contient `who` (rôle) et `text` (anglais exactement prononcé). Tu peux préciser `display` pour afficher l’orthographe d’un nom avec le même nombre de mots, `tempo` pour un débit de ligne, `pause` en secondes après la réplique, et `avant` ou `apres` pour conserver davantage de son autour des mots. Les intentions de jeu restent dans la fiche. Pour ajuster la prise, `settings` accepte les paramètres de voix du modèle ElevenLabs, par exemple `stability` et `similarity_boost`.
+Dans `script.json`, remplis la liste `lines` dans l’ordre. Chaque entrée contient `who` (rôle) et `text` (l’anglais exactement prononcé, sans crochets). Champs facultatifs :
+
+| Champ | Rôle |
+|---|---|
+| `jeu` | Indication de jeu eleven_v4, placée entre crochets devant la ligne : `deadpan, flat`, `whispers`, `excited, epic movie trailer voice`, `high voice` pour un rôle féminin. Elle décrit la façon de dire, pas l’action, et vaut jusqu’à la suivante. |
+| `prise` | Lettre de la prise (A par défaut). Au-delà d’environ 900 caractères, coupe en A et B à une coupure naturelle. Une ligne à refaire seule passe dans une nouvelle lettre. |
+| `display` | Orthographe à l’écran, avec le même nombre de mots que `text`, quand `text` porte une prononciation (IPA entre barres obliques pour eleven_v4). |
+| `tempo` | Débit de la ligne au montage, ×1,15 par défaut. |
+| `pause` | Silence après la ligne, en secondes : 0,10 par défaut, 0,22 avant la dernière réplique. |
+| `avant`, `apres` | Marge de son gardée autour des mots, 0,06 et 0,12 s par défaut. |
+| `pitch`, `echo` | Hauteur en demi-tons et écho. La dernière ligne reçoit par défaut +5 demi-tons et un écho 55/110 ms. Pour un autre rôle masculin, essaie `pitch` 1.5. |
+
+```json
+{"lines": [
+  {"who": "Adam", "jeu": "deadpan, flat", "text": "In this town, nobody ever leaves the bakery."},
+  {"who": "Adam", "text": "Except on Tuesdays."},
+  {"who": "Baker", "jeu": "whispers", "text": "It's Tuesday."}
+]}
+```
 
 ## 2. Enregistrer et monter Adam
 
-- **Préparer** avec `PY outils/voix.py devis EP`. Claude montre le texte exact, le total des caractères nouveaux et le coût estimé au tarif du modèle de ce compte, reprises comprises. Le créateur accepte le texte et le budget.
-- **Enregistrer** avec `PY outils/voix.py generer EP --accord`. L’outil appelle Adam en multilingual v2 et conserve chaque prise brute avec audio encodé et alignement caractère dans **Bruts/Voix**. Il réutilise une prise identique sur relance. Un fichier **.pending** indique un appel au résultat incertain : vérifier l’historique ElevenLabs avant de réessayer et récupérer la prise si possible.
-- **Monter** avec `PY outils/voix.py monter EP`. L’outil coupe autour des mots, applique le tempo de ligne (×1,15 par défaut), égalise la ligne puis filtre et accélère la bande à ×1,3. Il recale les mots et exporte **Audio/voice.wav**, **Audio/timing.json** et **Studio/Timing.lua**. Écoute les attaques, les fins de syllabes et les pauses. Pour un raccord réutilisant le brut, ajuste la pause ou les marges et relance uniquement le montage. Écoute la voix finale avant d’envoyer Timing dans Studio.
+La voix passe uniquement par le MCP ElevenLabs, avec Adam (`pNInz6obpgDQGcFmaJgB`) en `eleven_v4`. Une prise contient plusieurs lignes, une par réplique : Adam garde ainsi le même souffle d’une phrase à l’autre.
 
-Relever le coût réel sur le compte si la réponse API ne l’indique pas. Si tu as déjà des voix montées et des repères fiables, tu peux fournir directement ces trois fichiers. Dans `timing.json`, `duration` correspond au WAV, `lines` contient les lignes dans l’ordre et `words` contient pour chacune `text`, `start`, `end` en secondes du film.
+1. **Devis.** `PY outils/voix.py devis EP` écrit le texte exact de chaque prise dans **Bruts/Voix/prise-A.txt** et compte ses caractères. Une prise déjà importée avec le même texte est signalée : il n’y a rien à payer.
+2. **Prix exact.** Claude lit le solde (`account_get_usage`), puis demande le prix de chaque prise à `creative_generate_speech` avec `estimate_only: true`. Le créateur valide le texte et le prix.
+3. **Génération.** Après ce oui, Claude crée un flow pour l’épisode et lance une génération par prise, avec le contenu exact de `prise-A.txt`. Il ne relance jamais un appel pour réessayer : chaque appel est facturé.
+4. **Import.** Claude récupère le lien du fichier avec `creative_get_generations` (gratuit), puis lance `PY outils/voix.py importer EP A "<lien>" --flux <flow_id> --generation <id>`. L’outil range **Bruts/Voix/prise-A.mp3** avec sa fiche. Une prise remplacée est gardée sous `prise-A-ancienne-1.mp3`. Si le lien a expiré, `creative_get_generations` en donne un nouveau.
+5. **Montage.** `PY outils/voix.py monter EP`. Whisper retrouve chaque mot de la prise sur ton ordinateur, puis l’outil coupe autour des mots, applique le tempo de ligne, égalise, puis filtre et accélère la bande à ×1,3. Il exporte **Audio/voice.wav**, **Audio/timing.json** et **Studio/Timing.lua**. Les mots que Whisper n’a pas reconnus sont placés entre leurs voisins. En dessous de 60 % de mots retrouvés, l’outil refuse : la prise ne correspond pas au script.
+
+Si le texte d’une prise change après l’import, le montage refuse : refais le devis et une nouvelle prise. Pour une ligne mal coupée, ajuste d’abord `avant`, `apres` ou `pause` et relance seulement le montage. Écoute les attaques, les fins de syllabes et la pause qui précède le twist avant d’envoyer Timing dans Studio. Note dans la fiche le `flow_id` et les crédits réellement dépensés.
+
+Si tu as déjà des voix montées et des repères fiables, tu peux fournir directement ces trois fichiers. Dans `timing.json`, `duration` correspond au WAV, `lines` contient les lignes dans l’ordre et `words` contient pour chacune `text`, `start`, `end` en secondes du film.
 
 ## 3. Construire, répéter et tourner
 
@@ -44,11 +68,13 @@ Formes d’entrées à adapter au récit :
 
 Utilise les fichiers audio du créateur et indique leur provenance dans la fiche. Ouvre l’image avec les deux bandeaux et les sous-titres simultanés. Place le bruit de carte sur son entrée. Écoute le dialogue sur la musique, puis la jonction dernière syllabe → premier mot.
 
+**Mix « In this town ».** Ajoute `"type": "music"` aux entrées musicales. Commence avec un gain de −14 dB, puis équilibre à l’écoute pour placer le lit environ 14 dB sous la voix. Le moteur baisse ce lit de 7 dB sur les mots (attaque 20 ms, retour 250 ms). Place le drop musical sur le mot du twist. Garde la musique sous la dernière réplique et termine par un fondu court via `fade_out`. Place un SFX marquant environ toutes les 7–10 s, sur un geste ou un indice. Les SFX et les anciennes pistes sans type gardent leur gain.
+
 ## 5. Rendre, contrôler et reprendre
 
 Exécute `PY outils/rendu.py EP 1` pour **Rendus/v01/film.mp4**. Pour une retouche, utilise 2, puis 3. L’outil détecte le flash, enlève le préchauffage, remet la prise à la vitesse du film, additionne les images sur la chronologie cumulative, mixe vers **−14 LUFS / −1,5 dBTP** et incruste les cartes et sous-titres. Il joint au MP4 le manifeste et les réglages de cette version.
 
-Regarde le MP4 vertical, écoute-le au casque puis sur téléphone. Vérifie les mots rouges, les noms propres, les cartes, les mains et les transitions. Mesure le mix final avec `ffmpeg -i film.mp4 -af ebur128=peak=true -f null -` et lis les valeurs intégrées et la crête. L’inspection technique et la décision du créateur sont deux états distincts dans la fiche. Relie le rendu dans Obsidian par un lien relatif, par exemple `[MP4 v01](Rendus/v01/film.mp4)`, puis actualise l’accueil et le journal.
+Extrais une planche à 2 images/s par lots de 20 images (`ffmpeg -i film.mp4 -vf "fps=2,scale=180:320,tile=5x4" controle-%02d.jpg`). Revois chaque défaut en mouvement et note plan, mot et correction. Regarde le MP4 vertical, écoute-le au casque puis sur téléphone. Vérifie les mots rouges, les noms propres, les cartes, les mains et les transitions. Mesure le mix final avec `ffmpeg -i film.mp4 -af ebur128=peak=true -f null -` et lis les valeurs intégrées et la crête. L’inspection technique et la décision du créateur sont deux états distincts dans la fiche. Relie le rendu dans Obsidian par un lien relatif, par exemple `[MP4 v01](Rendus/v01/film.mp4)`, puis actualise l’accueil et le journal.
 
 | Symptôme | Premier contrôle |
 |---|---|

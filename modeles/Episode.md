@@ -8,7 +8,12 @@
 [[Series/{serie}/Serie|Bible]] · [[Series/{serie}/{episode}/Decoupage|Découpage]] · [Texte et jeu](script.json) · [Cartes, musique et sons](habillage.json) · [Plans Studio](Studio/Shots.lua)
 
 ## Histoire
-Point de vue · Ce que l’on croit au départ · Désir observable · Tentative · Rupture · Conséquence · Dernier mot et première image.
+**Ligne 1 exacte en anglais** · In this town, …  
+**Trois pitchs proposés / choix retenu** ·  
+**Preuve visible de la règle et deuxième apparition de l’indice** ·  
+**Mot du twist vers 80 % / réaction AltiWyre / drop** ·  
+**Dernière réplique, personnage et raccord vers la première image** ·  
+**Durée cible / durée montée** · 40–60 s par défaut.
 
 ## Revue
 | Plan, ligne ou mot | Ce qu’on voit / entend | Décision du créateur | Prise, fichier ou version |

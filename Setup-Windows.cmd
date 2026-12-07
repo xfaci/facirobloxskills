@@ -1,14 +1,23 @@
 @echo off
 setlocal
+title FACI ROBLOX SKILL
 pushd "%~dp0" || exit /b 1
 set "PATH=%USERPROFILE%\.local\bin;%PATH%"
-where claude >nul 2>nul
-if errorlevel 1 (
-  echo Installe Claude Code depuis https://code.claude.com/docs/en/quickstart
-  echo Avec PowerShell : winget install Anthropic.ClaudeCode
-  echo Relance ensuite ce fichier.
-  pause
-  exit /b 1
+py -3 -c "import sys; sys.exit(sys.version_info < (3, 10))" >nul 2>nul
+if not errorlevel 1 (
+  py -3 setup.py demarrer
+  goto :done
 )
-call claude "Utilise le skill facirobloxskills pour me guider dans le setup. Reprends a la premiere etape manquante."
+python -c "import sys; sys.exit(sys.version_info < (3, 10))" >nul 2>nul
+if not errorlevel 1 (
+  python setup.py demarrer
+  goto :done
+)
+echo Python 3.10+ est introuvable. Ouvre ce dossier dans ton terminal Python habituel.
+pause
+exit /b 1
+:done
+set "result=%errorlevel%"
+if not "%result%"=="0" pause
 popd
+exit /b %result%

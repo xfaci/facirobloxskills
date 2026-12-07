@@ -21,17 +21,39 @@ def ff(*args):
 
 
 def technical_voice(ep):
-    voix.dump(ep / "script.json", {"lines": [{"text": "Check", "pause": 0.2}, {"text": "Frame", "pause": 0.25}]})
-    tone = ff("-f", "lavfi", "-i", "sine=frequency=220:duration=1.1", "-f", "mp3", "-")
-    for _, line, _, path in voix.takes(ep):
-        chars = list(line["text"])
-        voix.dump(path, {"audio_base64": base64.b64encode(tone).decode(), "alignment": {
-            "characters": chars,
-            "character_start_times_seconds": [0.15 + j * 0.14 for j in range(len(chars))],
-            "character_end_times_seconds": [0.29 + j * 0.14 for j in range(len(chars))],
-        }})
+    """Prises A et B comme si elles venaient du MCP ElevenLabs. Whisper est remplacé par des mots déjà minutés."""
+    script = {"lines": [{"text": "Check", "pause": 0.2, "jeu": "deadpan"},
+                        {"text": "Frame", "pause": 0.25, "prise": "B", "jeu": "[whispers]"}]}
+    voix.dump(ep / "script.json", script)
+    voix.devis(ep)
+    voix_dir = ep / "Bruts/Voix"
+    assert (voix_dir / "prise-A.txt").read_text(encoding="utf-8").strip() == "[deadpan] Check"
+    assert (voix_dir / "prise-B.txt").read_text(encoding="utf-8").strip() == "[whispers] Frame"
+    ton = ep / "ton.mp3"
+    ff("-f", "lavfi", "-i", "sine=frequency=220:duration=2.2", ton)
+    for lettre, mot in (("a", "Check."), ("B", "frame")):
+        voix.importer(ep, lettre, str(ton), flux="essai", generation=lettre)
+        voix.dump(voix_dir / f"prise-{lettre.upper()}.mots.json", [{"w": mot, "s": 0.4, "e": 1.1}])
+    voix.importer(ep, "A", str(ton))  # une nouvelle prise garde l’ancienne
+    assert (voix_dir / "prise-A-ancienne-1.mp3").is_file() and (voix_dir / "prise-A-ancienne-1.mots.json").is_file()
+    voix.dump(voix_dir / "prise-A.mots.json", [{"w": "Check.", "s": 0.4, "e": 1.1}])
     voix.mount(ep)
-    return voix.read(ep / "Audio/timing.json")["duration"]
+    timeline = voix.read(ep / "Audio/timing.json")
+    assert [line["words"][0]["text"] for line in timeline["lines"]] == ["Check", "Frame"]
+    assert timeline["lines"][0]["end"] < timeline["lines"][1]["start"]
+    script["lines"][1]["text"] = "Frames"  # texte changé après l’enregistrement
+    voix.dump(ep / "script.json", script)
+    try:
+        voix.mount(ep)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Un texte modifié après la prise doit être refusé.")
+    script["lines"][1]["text"] = "Frame"
+    voix.dump(ep / "script.json", script)
+    temps, part = voix.caler(["a", "b", "c"], [{"w": "A", "s": 0, "e": 1}, {"w": "c!", "s": 3, "e": 4}])
+    assert temps[1] == (1.0, 3.0) and abs(part - 2 / 3) < 1e-9
+    return timeline["duration"]
 
 
 def check(directory):
@@ -58,7 +80,7 @@ def check(directory):
     voix.dump(ep / "prises.json", [{"file": take.relative_to(ep).as_posix(),
                                     "plan": {"speed": 0.5, "rotate": True, "segs": segs}}])
     voix.dump(ep / "habillage.json", {"cards": [{"name": "TEST", "tag": "TECHNIQUE", "color": "#A04948", "line": 1, "word": 1}],
-                                      "keywords": ["check"], "audio": [{"file": "Audio/voice.wav", "gain_db": -22, "at": 0}],
+                                      "keywords": ["check"], "audio": [{"file": "Audio/voice.wav", "type": "music", "gain_db": -22, "at": 0}],
                                       "end_card": "FIN"})
     rendu.render(ep, 1)
     film = ep / "Rendus/v01/film.mp4"

@@ -2,6 +2,8 @@
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
+import banniere
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -34,4 +36,7 @@ if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description="Crée une nouvelle place vide depuis les modules du kit.")
     parser.add_argument("destination", type=Path)
-    write_place(parser.parse_args().destination)
+    destination = parser.parse_args().destination
+    banniere.utf8()
+    banniere.entete("STUDIO", "nouvelle place")
+    write_place(destination)

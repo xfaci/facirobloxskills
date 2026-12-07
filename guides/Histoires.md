@@ -1,31 +1,27 @@
-# Construire une histoire qu’on peut filmer
+# Écrire un « In this town »
 
-## Partir du regard du spectateur
+Une règle, un personnage qui s’y heurte, un détail qu’on reconnaît au retour. Un jeu vidéo peut fournir la mécanique, un anime les relations et une invention son propre monde. Dans les trois cas, la première phrase explique la règle à quelqu’un qui découvre cet univers.
 
-Demande au créateur **qui on suit**, **ce que ce personnage veut maintenant** et **ce que la dernière image change dans la première**. Écris deux phrases dans la bible : « Au départ, on croit que… » et « À la fin, on comprend que… ». Choisis un décor où cette différence peut se voir.
+## Présenter trois pitchs
 
-| Point de départ | Ce qu’on conserve | Question pour trouver l’épisode |
+Pour chaque proposition, donne **une règle en une phrase anglaise**, **une action qui la prouve** et **une révélation visible**. Garde le twist dans la proposition faite au créateur. Dans la vidéo, le spectateur le découvre vers la fin.
+
+Par exemple, dans un univers de jeu : *“In this town, every save costs someone a memory.”* À chaque sauvegarde, une marchande efface un prénom de son carnet. À la fin, le héros lui tend le carnet : c’est son propre prénom qu’elle vient d’oublier. Pour un anime, on peut partir d’une règle de classe ou d’un pouvoir. Pour une histoire originale, une seule rue et un objet peuvent suffire. Pour une adaptation, consigne la référence et les choix de continuité du créateur. Écris les dialogues et la mise en scène de l’épisode.
+
+## Construire le retournement
+
+| Moment | Ce qu’on écrit | Ce qu’on doit pouvoir filmer |
 |---|---|---|
-| Jeu vidéo | Une mécanique, un lieu, un choix ou une relation reconnaissable | Qui subit les conséquences du geste banal du joueur ? Quel détail à l’écran rend la règle évidente ? |
-| Anime, manga ou fiction adaptée | Silhouette, rapports entre personnages, ton et éléments de continuité validés | Quelle contradiction du personnage peut se jouer en une scène ? Distingue la référence de ce que tu inventes. |
-| Univers original, anecdote, conte ou autre | Point de vue, règle du monde et enjeu concret | Quelle action suffit à montrer la règle avant même de la nommer ? |
+| 0–2 s | Ligne 1 en anglais, « In this town, … ». Pose immédiatement la règle. | Première image lisible sans connaître la série. Montre déjà le geste ou l’indice. |
+| Installation | Adam raconte à la troisième personne, grave, rapide et sérieux. Un désir concret pousse le héros à agir. | Première preuve de la règle. Choisis l’objet, le son ou la lumière qui reviendra. |
+| Répétition et escalade | Deux ou trois tentatives. Chaque répétition change le coût ou ce que sait le spectateur. | Reprends le cadrage ou le geste avec un détail différent. Fais comprendre la conséquence avant de la commenter. |
+| Vers 80 % | Une phrase courte et le mot précis qui fait basculer le sens. | Revois l’indice initial sous un autre angle. Fais arriver coupe, réaction AltiWyre et montée musicale sur le bon mot. |
+| Dernière réplique | Un personnage parle avec la voix d’Adam transformée. Écris qui parle et ce qu’il sait à cet instant. | Laisse lire sa réaction. Coupe après la fin acoustique du mot. La première phrase prend un autre sens au bouclage. |
 
-Propose deux ou trois pistes qui se distinguent par leur conflit et leur fin. Pour chacune, donne l’image d’ouverture, le choix du protagoniste et la conséquence. Le créateur choisit celle qu’il veut voir. Reprends ses mots dans la fiche de série.
+Vise **40–60 s**, environ **20–28 lignes courtes**. Pour un premier essai, 40 s suffit. Si le créateur demande une confession à la première personne, une autre formule ou une vidéo plus longue, note sa décision. Garde un motif visuel commun, des personnages récurrents et des lieux réutilisables dans la bible. Chaque épisode peut inventer une autre règle.
 
-## Passer du pitch aux répliques
+## Remettre le script prêt à tourner
 
-1. **Accroche.** Écris la première phrase anglaise à voix haute. Dessine mentalement la première seconde : qui est dans le cadre, où porte son regard, quel objet ou geste pose la question ?
-2. **Installer la règle.** Montre une tentative simple. Pour une répétition, garde un cadrage commun et change un détail décisif. Raccourcis le chemin jusqu’à la réaction suivante.
-3. **Rupture.** Choisis le mot ou le silence où le public change d’hypothèse. Prépare une réaction animée, une coupe ou un objet qui entre dans le cadre.
-4. **Escalade.** Après chaque tentative, écris ce que le héros risque de perdre ou d’apprendre. Si deux répliques font le même travail, conserve celle qui se joue le mieux à l’image.
-5. **Chute et boucle.** Lis le dernier mot puis la première phrase, sans pause artificielle. En comédie, la réaction peut porter la chute. En drame, un geste interrompu peut porter le silence. Un récit autonome peut aussi se refermer sur sa première image.
+Numérote les lignes. Pour chacune, donne le locuteur, le texte anglais prononcé, l’orthographe à afficher, le plan, le geste, le visage et le son. Une phrase peut couvrir plusieurs plans. Le mot qui révèle une information donne le repère de coupe. Écris aussi les silences : que reste-t-il audible et que fait le personnage pendant ce temps ?
 
-## Donner un travail précis à chaque plan
-
-Numérote les répliques. Pour chaque ligne, indique qui parle, son intention de jeu pour Adam, le mot à accentuer et l’action visible. Dans le découpage, note la position au début, le mouvement et l’état à la coupe. Un geste continu peut tenir plusieurs répliques. Une révélation en une phrase peut demander trois plans.
-
-Répète la dernière seconde puis l’accroche, écoute les consonnes et compte les silences **sur la voix montée**. Les secondes du script restent provisoires jusqu’au montage son. Une carte présente un personnage au moment où son nom devient utile. Choisis pour son second bandeau un rôle, un statut ou une contradiction que le spectateur comprend déjà.
-
-## Retrouver son travail dans Obsidian
-
-Demande à Claude de créer la série et son épisode avec `outils/projet.py episode`. La bible garde le casting, les lieux, les références et les décisions durables. La fiche épisode garde le script retenu, son coût, la version et les retours ciblés. Le découpage relie chaque plan à une ligne et à un mot. Après un choix, Claude remplit le **prochain geste** de la fiche et de l’accueil.
+Avant le devis, lis à haute voix l’ouverture et la chute dans les deux sens. Avant les prises, montre au créateur la planche contact cadrée en portrait. Vérifie que le spectateur peut retrouver la preuve de la règle et l’indice du twist **en regardant les images seules**. Règle ensuite le minutage sur la voix montée.

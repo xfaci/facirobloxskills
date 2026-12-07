@@ -6,6 +6,8 @@ import shutil
 import sys
 from pathlib import Path
 
+import banniere
+
 ROOT = Path(__file__).resolve().parents[1]
 VAULT = ROOT / "Mon studio"
 MODELS = ROOT / "modeles"
@@ -80,7 +82,9 @@ if __name__ == "__main__":
     new.add_argument("serie", type=slug)
     new.add_argument("numero", type=int)
     args = parser.parse_args()
+    banniere.utf8()
     if args.action == "vault":
         init()
     else:
+        banniere.entete("UNIVERS", f"{args.serie} · ep{args.numero:02d}")
         episode(args.serie, args.numero)
