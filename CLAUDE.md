@@ -1,0 +1,3 @@
+Ce projet contient le skill Claude Code **facirobloxskills**. Travaille en français avec la personne. Les répliques destinées aux vidéos sont en anglais par défaut. Quand elle demande le setup, une histoire ou un tournage, lis [.claude/skills/facirobloxskills/SKILL.md](.claude/skills/facirobloxskills/SKILL.md).
+
+Au premier lancement, accompagne-la jusqu’à l’ouverture du vault Obsidian et aux vérifications des deux MCP. Ensuite, commence par `Mon studio/Accueil.md` et la fiche concernée. Conserve les nouveaux épisodes, décors, sons et décisions de cette personne dans son vault local. Préserve les versions livrées. Le tournage se fait dans la copie Studio de sa série.

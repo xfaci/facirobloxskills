@@ -1,0 +1,10 @@
+/Mon studio/
+/.venv/
+/.env
+.env.*
+.claude/settings.local.json
+.mcp.json
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
