@@ -258,8 +258,9 @@ function D.setup()
 	if stage:FindFirstChild("Sparks") then for _, q in stage.Sparks:GetChildren() do table.insert(sparks, q) end end
 	table.sort(sparks, function(a, b) return a.Name < b.Name end)
 	state = {}
-	if not Lighting:FindFirstChild("ColorCorrection") then   -- the grades need one (neutral by default)
-		local cc = Instance.new("ColorCorrectionEffect"); cc.Name = "ColorCorrection"; cc.Parent = Lighting
+	-- the grades drive these three: a blank place has none of them, so a set's grade would only half apply
+	for name, kind in {ColorCorrection = "ColorCorrectionEffect", Bloom = "BloomEffect", Atmosphere = "Atmosphere"} do
+		if not Lighting:FindFirstChild(name) then local fx = Instance.new(kind); fx.Name = name; fx.Parent = Lighting end
 	end
 	local pre = {}
 	for _, id in Faces do local d = Instance.new("Decal"); d.Texture = id; table.insert(pre, d) end
@@ -382,6 +383,12 @@ local GRADES = {
 	chill = {cc = {Color3.fromRGB(205, 228, 255), 0.02, 0.1, -0.35}, bloom = {0.5, 24, 1.5}, atm = {0.3, Color3.fromRGB(210, 225, 240), Color3.fromRGB(106, 112, 125), 0.2, 0}},
 	flare_in = {cc = {Color3.fromRGB(255, 240, 248), -0.08, 0.08, 0.12}, bloom = {0.45, 32, 2.0}, atm = {0.3, Color3.fromRGB(230, 215, 235), Color3.fromRGB(106, 112, 125), 0.4, 0}},
 	dim = {cc = {Color3.fromRGB(215, 205, 240), -0.22, 0.2, -0.25}, bloom = {0.3, 24, 2.0}, atm = {0.3, Color3.fromRGB(199, 199, 199), Color3.fromRGB(106, 112, 125), 0, 0}},   -- the whisper: dark, violet, desaturated (exposure alone barely shows in Studio)
+	-- outdoor daytime: light blue haze, the horizon stays bright (a dark decay turns it navy behind day shots)
+	day = {cc = {Color3.new(1, 1, 1), 0, 0.08, 0.1}, bloom = {0.3, 24, 2.2}, atm = {0.3, Color3.fromRGB(200, 216, 232), Color3.fromRGB(140, 165, 200), 1.0, 0}},
+	-- indoors lit by its own lamps: slightly warm, a bit of contrast, little bloom (ceiling panels must not glow)
+	indoor = {cc = {Color3.fromRGB(255, 246, 236), 0, 0.14, 0}, bloom = {0.25, 20, 2.4}, atm = {0.3, Color3.fromRGB(199, 199, 199), Color3.fromRGB(106, 112, 125), 0, 0}},
+	-- late afternoon: orange-pink, more contrast, orange haze with a glare toward the sun
+	sunset = {cc = {Color3.fromRGB(255, 214, 180), 0, 0.15, 0.15}, bloom = {0.6, 30, 1.3}, atm = {0.22, Color3.fromRGB(255, 160, 110), Color3.fromRGB(150, 70, 90), 1.0, 0.5}},
 }
 D.GRADES = GRADES
 local function applyGrade(g)
@@ -630,7 +637,8 @@ end
 function D.play(lead, opts)
 	opts = opts or {}
 	assert(not D.playing, "Playback is already running")
-	D.shots = D.loadShots(); D.setup()
+	-- keepStage: film the actors already on stage, their textures loaded by D.preload / D.warm (a rebuild reloads faces and clothes on camera)
+	if not (opts.keepStage and D.ready and D.shots and workspace:FindFirstChild("FaciCinematicStage")) then D.shots = D.loadShots(); D.setup() end
 	local hold = opts.hold or 0
 	local speed = opts.speed or 1
 	local segs, total = D.plan(hold, opts.first or 1, opts.last or #D.shots, speed, opts.longHold)
@@ -648,7 +656,7 @@ function D.play(lead, opts)
 		if r >= 0 then
 			for _, sg in segs do
 				if r < sg.rec + sg.hold + sg.dur / speed then film = sg.film0 + math.max(r - sg.rec - sg.hold, 0) * speed; break end
-				film = sg.film0 + sg.dur
+				film = sg.film0 + sg.dur - 0.002   -- after the last shot, never the next shot's first frame
 			end
 		end
 		D.apply(math.min(film, D.END))
@@ -677,5 +685,32 @@ function D.takes(hold, maxRec, speed, longHold)
 	return res
 end
 function D.stop() D.playing = false end
+
+-- Before the takes, on the client: load every texture and SurfaceGui text, then show each shot once.
+-- Textures that arrive during a take ruin it (grey actors, white hair, blank signs on the first frame).
+function D.preload()
+	D.setup(); D.shots = D.loadShots()
+	local list = {workspace, script.Parent}
+	pcall(function() game:GetService("ContentProvider"):PreloadAsync(list) end)
+	for _, s in D.shots do
+		D.apply(math.max(s.t, 0) + 0.05); task.wait(0.15)
+		D.apply(math.max(s.t, 0) + 0.3); task.wait(0.1)
+	end
+	return #D.shots
+end
+-- Right before a take: show the start, middle and end of shots first..last twice, so they are drawn at least once.
+function D.warm(first, last)
+	if not (D.ready and D.shots) then D.preload() end
+	for _ = 1, 2 do
+		for i = first, last do
+			local t0 = math.max(D.shots[i].t, 0)
+			local t1 = D.shots[i + 1] and D.shots[i + 1].t or D.END
+			D.apply(t0 + 0.02); task.wait(0.25)
+			D.apply((t0 + t1) / 2); task.wait(0.25)
+			D.apply(t1 - 0.02); task.wait(0.2)
+		end
+	end
+	return "warm " .. first .. "-" .. last
+end
 
 return D

@@ -18,6 +18,9 @@ def write_place(path):
     tree = ET.Element("roblox", version="4")
     space = item(tree, "Workspace", "Workspace")
     ET.SubElement(space.find("Properties"), "bool", name="StreamingEnabled").text = "false"
+    lighting = item(tree, "Lighting", "Lighting")
+    # Future : les lampes du décor projettent des ombres. Aucun script ne peut changer ce réglage ensuite.
+    ET.SubElement(lighting.find("Properties"), "token", name="Technology").text = "4"
     players = item(tree, "Players", "Players")
     ET.SubElement(players.find("Properties"), "bool", name="CharacterAutoLoads").text = "false"
     storage = item(tree, "ReplicatedStorage", "ReplicatedStorage")

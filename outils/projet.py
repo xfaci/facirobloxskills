@@ -56,6 +56,8 @@ def episode(series, number):
     series_dir = VAULT / "Series" / series
     base = series_dir / "Studio"
     base.mkdir(parents=True, exist_ok=True)
+    (base / "decors").mkdir(exist_ok=True)       # un script Luau par décor, pour le reconstruire
+    (series_dir / "Musiques").mkdir(exist_ok=True)  # la bande originale téléchargée par le créateur
     if not (base / "Serie.rbxlx").exists():
         shutil.copyfile(ROOT / "Studio-vierge.rbxlx", base / "Serie.rbxlx")
     note("Serie", series_dir, serie=series)
