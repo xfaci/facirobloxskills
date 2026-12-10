@@ -1,0 +1,8 @@
+# Vérification des scripts Luau du kit (moteur, outils/studio). Lancée par la CI.
+std = "roblox"
+
+[lints]
+multiple_statements = "allow"
+unused_variable = "allow"
+shadowing = "allow"
+global_usage = "allow"

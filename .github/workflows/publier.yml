@@ -1,0 +1,29 @@
+name: Publier une version
+# Poser le tag vX.Y.Z sur main (tests au vert) : ce flux vérifie la version, construit le ZIP
+# et crée la release avec la section correspondante de CHANGELOG.md.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Notes et contrôle de la version
+        run: |
+          python .github/scripts/notes_version.py "$GITHUB_REF_NAME" > notes.md
+          python .github/scripts/notes_version.py "$GITHUB_REF_NAME" --titre > titre.txt
+      - name: Contrôle du dépôt
+        run: python tests/depot.py
+      - name: ZIP du tag
+        run: git archive --format=zip --prefix=facirobloxskills/ -o "facirobloxskills-$GITHUB_REF_NAME.zip" "$GITHUB_REF_NAME"
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "facirobloxskills-$GITHUB_REF_NAME.zip" --verify-tag --title "$(cat titre.txt)" --notes-file notes.md
