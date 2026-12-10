@@ -2,6 +2,16 @@
 
 Chaque section devient les notes de sa release GitHub, publiée automatiquement quand on pose le tag `vX.Y.Z`. Garder les nouveautés en tête : le contrôle « Kit à jour » des amis les lit en premier. Remplacer « à publier » par la date avant de poser le tag.
 
+## 1.3.1 — 10 décembre 2026 — nouveautés plus nettes à la mise à jour
+
+### Nouveautés
+
+- **Nouveautés plus nettes** : quand une version sort, le contrôle « Kit à jour » ne lit plus que la liste des nouveautés de la release, sans ses titres. Claude te les résume mieux.
+
+### Mettre à jour depuis la 1.3.0
+
+Si tu as cloné le dépôt, `git pull`. Sinon, extrais le nouveau ZIP dans un nouveau dossier et copie ton dossier `Mon studio` dedans. Le moteur Studio ne change pas.
+
 ## 1.3.0 — 10 décembre 2026 — skill allégé, décor sans captures, publication automatique
 
 ### Nouveautés

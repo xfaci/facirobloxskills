@@ -4,7 +4,7 @@
   █████╗  ███████║██║     ██║    « In this town, … »
   ██╔══╝  ██╔══██║██║     ██║    ton univers, ta règle, ton twist
   ██║     ██║  ██║╚██████╗██║    Adam · Roblox Studio · MP4 9:16
-  ╚═╝     ╚═╝  ╚═╝ ╚═════╝╚═╝    FACI ROBLOX SKILL · v1.3.0
+  ╚═╝     ╚═╝  ╚═╝ ╚═════╝╚═╝    FACI ROBLOX SKILL · v1.3.1
 
   UNIVERS ━━▶ SCRIPT ━━▶ VOIX ━━▶ STUDIO ━━▶ HABILLAGE ━━▶ MP4
 ```
@@ -44,7 +44,7 @@ Le lanceur vérifie tout ton poste : la version du kit face à la dernière rele
 ━━ POSTE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   ✔  Python 3.10+         Python 3.12.8
   ✔  Claude Code + skill  2.1.30 (Claude Code) · terminal
-  ✔  Kit à jour           v1.3.0, la dernière version publiée
+  ✔  Kit à jour           v1.3.1, la dernière version publiée
   ✔  FFmpeg + FFprobe     ffmpeg version 7.1
   ✔  Pillow + Montserrat  Environnement .venv du kit
   ✔  Whisper (minutage)   faster-whisper et son modèle présents

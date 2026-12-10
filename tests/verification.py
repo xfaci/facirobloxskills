@@ -82,6 +82,9 @@ with tempfile.TemporaryDirectory() as temp:
     import banniere
     ici = banniere.VERSION
     majeure, mineure, corr = (int(n) for n in ici.split("."))
+    corps = "### Nouveautés\n\n- **Skill allégé** : des fiches par étape.\n- **Décor sans captures** : audit et relecture.\n\n### Mettre à jour depuis la 1.2.0\n\nFais `git pull`.\n\n## Installer\n\n- Télécharge le ZIP."
+    assert v.nouveautes(corps) == ["Skill allégé : des fiches par étape.", "Décor sans captures : audit et relecture."], v.nouveautes(corps)
+    assert v.nouveautes("Une ligne\n\n**Deux**") == ["Une ligne", "Deux"] and v.nouveautes(None) == []
     v.derniere_version = lambda: (f"v{majeure}.{mineure + 1}.0", "https://exemple/release", ["Décors plus riches", "Lumières"])
     maj = v.check_maj()
     assert maj["etat"] == "attention" and not maj["bloque"] and maj["version_disponible"] == f"v{majeure}.{mineure + 1}.0", maj

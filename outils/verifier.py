@@ -224,6 +224,24 @@ def version_tuple(texte):
     return tuple(int(x or 0) for x in m.groups()) if m else None
 
 
+def nouveautes(corps):
+    """Les nouveautés d’une note de release : les points de la première liste, sans titres ni gras.
+    Sans liste, les lignes de texte non vides."""
+    lignes = (corps or "").splitlines()
+    points = []
+    for ligne in lignes:
+        ligne = ligne.strip()
+        if ligne.startswith("#"):
+            if points:
+                break   # titre suivant : fin de la liste des nouveautés
+            continue
+        if ligne.startswith(("- ", "* ")):
+            points.append(ligne[2:].replace("**", "").strip())
+    if not points:
+        points = [l.replace("**", "").strip("-* ").strip() for l in lignes if l.strip() and not l.strip().startswith("#")]
+    return [n for n in points if n][:12]
+
+
 def derniere_version():
     """Dernière release publiée sur GitHub : (tag, lien, notes). None hors ligne ou sans réponse."""
     if os.environ.get("FACI_SANS_RESEAU"):
@@ -248,8 +266,7 @@ def derniere_version():
         if not isinstance(data, dict) or "tag_name" not in data:
             return None
     tag = data.get("tag_name") or ""
-    notes = [ligne.replace("**", "").strip("-*# ").strip() for ligne in (data.get("body") or "").splitlines()]
-    return tag, data.get("html_url") or RELEASES_PAGE, [n for n in notes if n][:12]
+    return tag, data.get("html_url") or RELEASES_PAGE, nouveautes(data.get("body"))
 
 
 def check_maj():
