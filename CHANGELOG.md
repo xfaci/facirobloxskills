@@ -2,7 +2,7 @@
 
 Chaque section devient les notes de sa release GitHub, publiée automatiquement quand on pose le tag `vX.Y.Z`. Garder les nouveautés en tête : le contrôle « Kit à jour » des amis les lit en premier. Remplacer « à publier » par la date avant de poser le tag.
 
-## 1.3.0 — à publier — skill allégé, décor sans captures, publication automatique
+## 1.3.0 — 10 décembre 2026 — skill allégé, décor sans captures, publication automatique
 
 ### Nouveautés
 
