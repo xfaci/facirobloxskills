@@ -4,7 +4,7 @@
   █████╗  ███████║██║     ██║    « In this town, … »
   ██╔══╝  ██╔══██║██║     ██║    ton univers, ta règle, ton twist
   ██║     ██║  ██║╚██████╗██║    Adam · Roblox Studio · MP4 9:16
-  ╚═╝     ╚═╝  ╚═╝ ╚═════╝╚═╝    FACI ROBLOX SKILL · v1.1.0
+  ╚═╝     ╚═╝  ╚═╝ ╚═════╝╚═╝    FACI ROBLOX SKILL · v1.2.0
 
   UNIVERS ━━▶ SCRIPT ━━▶ VOIX ━━▶ STUDIO ━━▶ HABILLAGE ━━▶ MP4
 ```
@@ -20,9 +20,10 @@ Un jeu vidéo, un anime, un webtoon ou ton propre monde : Claude en tire trois r
   ─────────────────────────       ──────────────────────────────────────────
   1  tu donnes un univers   ──▶   3 pitchs « In this town, … »
   2  tu choisis un pitch    ──▶   la bible de la série et le script anglais
-  3  tu valides le devis    ──▶   la voix d’Adam, montée et minutée au mot
-  4  tu valides le casting  ──▶   décor, plans et prises dans Roblox Studio
-  5  tu regardes le MP4     ──▶   cartes, sous-titres, musique, export 9:16
+  3  tu télécharges l’OST   ──▶   les thèmes triés : quotidien, tension, héros
+  4  tu valides le devis    ──▶   la voix d’Adam, montée et minutée au mot
+  5  tu valides le casting  ──▶   décor détaillé et éclairé, plans et prises
+  6  tu regardes le MP4     ──▶   cartes, sous-titres, musique, export 9:16
 ```
 
 Rien n’est payé sans ton accord : Claude te montre le texte exact et le prix en crédits donné par ElevenLabs avant chaque enregistrement. La voix passe par le MCP ElevenLabs, sans clé API.
@@ -37,12 +38,13 @@ Il te faut seulement **Claude Code** et **Python 3.10+**. Le reste, le lanceur l
 
 ## Ce que tu vois au lancement
 
-Le lanceur vérifie tout ton poste : outils de montage, Whisper pour minuter la voix, Roblox Studio et son pont MCP, Obsidian, connexions MCP Roblox et ElevenLabs. Aucune clé API à copier : ElevenLabs se connecte par ton compte. Tu sais tout de suite ce que tu peux faire et quel est le prochain geste.
+Le lanceur vérifie tout ton poste : la version du kit face à la dernière release GitHub, les outils de montage, Whisper pour minuter la voix, Roblox Studio et son pont MCP, Obsidian, connexions MCP Roblox et ElevenLabs. Aucune clé API à copier : ElevenLabs se connecte par ton compte. Tu sais tout de suite ce que tu peux faire et quel est le prochain geste.
 
 ```
 ━━ POSTE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   ✔  Python 3.10+         Python 3.12.8
   ✔  Claude Code + skill  2.1.30 (Claude Code) · terminal
+  ✔  Kit à jour           v1.2.0, la dernière version publiée
   ✔  FFmpeg + FFprobe     ffmpeg version 7.1
   ✔  Pillow + Montserrat  Environnement .venv du kit
   ✔  Whisper (minutage)   faster-whisper et son modèle présents
@@ -81,6 +83,8 @@ Claude les lance pour toi. Tu peux aussi les taper depuis le dossier du kit. Sur
 | `.venv/bin/python outils/voix.py importer <episode> A <lien>` | Range la prise générée par le MCP ElevenLabs. |
 | `.venv/bin/python outils/voix.py monter <episode>` | Retrouve chaque mot avec Whisper, monte la voix et écrit le minutage pour Studio. |
 | `.venv/bin/python outils/rendu.py <episode> 1` | Rend `Rendus/v01/film.mp4`. Avec 2, 3… pour les versions suivantes. |
+| `outils/studio/audit_decor.luau` | Dans Studio, par Claude : audite un décor (détails, matières, lampes, écritures) avant de le montrer. |
+| `outils/studio/controle_plans.luau` | Dans Studio, par Claude : signale les têtes hors cadre, visages cachés et corps qui traversent le décor. |
 
 Chaque commande affiche son étape dans la chaîne de production :
 
@@ -101,6 +105,8 @@ Chaque commande affiche son étape dans la chaîne de production :
 | Adapter les outils | [Moteur](moteur/) · [Outils](outils/) · [Modèles du coffre](modeles/) |
 
 **Tes fichiers.** Le lanceur crée `Mon studio/`, ton coffre Obsidian : fiches, places Studio, bruts et versions. Ce dossier reste sur ton ordinateur, hors de Git. Pour changer d’ordinateur, copie `Mon studio/`.
+
+**Une nouvelle version ?** Le lanceur te le dit au démarrage, et Claude te guide pour la mise à jour.
 
 **Tu as déjà la v1 ?** Extrais le nouveau ZIP dans un autre dossier. Ferme Obsidian, copie ton dossier `Mon studio` dans le nouveau kit, puis ouvre cette copie comme coffre. Si tu as cloné le dépôt, un `git pull` suffit. Pour une place déjà décorée, demande à Claude de mettre à jour uniquement les expressions du casting avec [la procédure Studio](guides/Studio.md#visages-altiwyre).
 

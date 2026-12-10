@@ -7,6 +7,9 @@ MCP ElevenLabs : aucune clé API n’est demandée ni lue.
   python3 outils/verifier.py --json       bilan pour Claude
   python3 outils/verifier.py --sans-mcp   sans lancer « claude mcp list » (plus rapide)
   python3 outils/verifier.py --noter      écrit le bilan dans Mon studio/Setup.md
+
+Le contrôle « Kit à jour » compare la version locale à la dernière release GitHub
+(4 s au plus, ignoré hors ligne ou avec FACI_SANS_RESEAU=1).
 """
 import argparse
 import datetime
@@ -34,6 +37,8 @@ LOCAL = Path(os.environ.get("LOCALAPPDATA") or HOME / "AppData/Local")
 ROAMING = Path(os.environ.get("APPDATA") or HOME / "AppData/Roaming")
 SYS_PY = "py -3" if WIN else "python3"
 ELEVEN_URL = "https://api.elevenlabs.io/v1/mcp"
+RELEASES_API = "https://api.github.com/repos/xfaci/facirobloxskills/releases/latest"
+RELEASES_PAGE = "https://github.com/xfaci/facirobloxskills/releases/latest"
 
 # Filtres et encodeurs FFmpeg appelés par voix.py et rendu.py.
 FILTRES = ("loudnorm", "ebur128", "signalstats", "transpose", "atempo", "asetrate",
@@ -209,6 +214,63 @@ def check_disque():
         return controle("disque", "Poste", "Espace disque", "attention", texte,
                         "Prévois 10 Go pour un épisode avec ses prises.")
     return controle("disque", "Poste", "Espace disque", "ok", texte)
+
+
+# ---------- Mise à jour du kit ----------
+
+def version_tuple(texte):
+    """« v1.2.0 » → (1, 2, 0). None si le texte n’est pas une version."""
+    m = re.fullmatch(r"v?(\d+)\.(\d+)(?:\.(\d+))?", (texte or "").strip())
+    return tuple(int(x or 0) for x in m.groups()) if m else None
+
+
+def derniere_version():
+    """Dernière release publiée sur GitHub : (tag, lien, notes). None hors ligne ou sans réponse."""
+    if os.environ.get("FACI_SANS_RESEAU"):
+        return None
+    import urllib.request
+    req = urllib.request.Request(RELEASES_API, headers={"Accept": "application/vnd.github+json",
+                                                         "User-Agent": "facirobloxskills-verifier"})
+    try:
+        with urllib.request.urlopen(req, timeout=4) as rep:
+            data = json.loads(rep.read().decode("utf-8"))
+    except Exception:
+        # Le Python de python.org sur Mac n’a souvent pas les certificats racine : curl (Mac, Windows 10+) les a.
+        curl = shutil.which("curl")
+        if not curl:
+            return None
+        code, sortie = lancer([curl, "-sS", "-m", "4", "-H", "Accept: application/vnd.github+json",
+                               "-A", "facirobloxskills-verifier", RELEASES_API], timeout=8)
+        try:
+            data = json.loads(sortie) if code == 0 else None
+        except ValueError:
+            data = None
+        if not isinstance(data, dict) or "tag_name" not in data:
+            return None
+    tag = data.get("tag_name") or ""
+    notes = [ligne.replace("**", "").strip("-*# ").strip() for ligne in (data.get("body") or "").splitlines()]
+    return tag, data.get("html_url") or RELEASES_PAGE, [n for n in notes if n][:12]
+
+
+def check_maj():
+    locale = banniere.VERSION
+    trouve = derniere_version()
+    nom = "Kit à jour"
+    if trouve is None:
+        return controle("maj", "Poste", nom, "inconnu",
+                        f"v{locale} · GitHub ne répond pas, vérification reportée au prochain lancement.")
+    tag, lien, notes = trouve
+    distante, ici = version_tuple(tag), version_tuple(locale)
+    if not distante or not ici or distante <= ici:
+        return controle("maj", "Poste", nom, "ok", f"v{locale}, la dernière version publiée")
+    if (ROOT / ".git").exists():
+        geste = f"Mets le kit à jour : dans le dossier du kit, « git pull ». Nouveautés : {lien}"
+    else:
+        geste = (f"Télécharge le ZIP {tag} ({lien}), extrais-le dans un nouveau dossier, "
+                 "copie ton dossier « Mon studio » dedans, puis relance le lanceur depuis ce nouveau dossier.")
+    c = controle("maj", "Poste", nom, "attention", f"{tag} disponible, tu as v{locale}", geste)
+    c["version_disponible"], c["lien"], c["nouveautes"] = tag, lien, notes
+    return c
 
 
 # ---------- Applications ----------
@@ -416,7 +478,7 @@ def bilan(avec_mcp=True):
     direct = mcp_en_direct(cli) if (avec_mcp and cli) else None
     declares = mcp_declares()
     controles = [
-        check_python(), check_claude(cli, origine), check_ffmpeg(), check_pillow(), check_whisper(),
+        check_python(), check_claude(cli, origine), check_maj(), check_ffmpeg(), check_pillow(), check_whisper(),
         check_disque(), check_studio(), check_obsidian(), check_coffre(),
         check_mcp("roblox", declares, direct), check_mcp("elevenlabs", declares, direct),
     ]

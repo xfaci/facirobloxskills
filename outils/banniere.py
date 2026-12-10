@@ -9,7 +9,7 @@ import os
 import shutil
 import sys
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 
 # Lettres « ANSI Shadow », assemblées ici pour garantir l’alignement.
 GLYPHES = {
