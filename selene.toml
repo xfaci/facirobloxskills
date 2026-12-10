@@ -1,4 +1,4 @@
-# Vérification des scripts Luau du kit (moteur, outils/studio, decors). Lancée par la CI.
+# Vérification des scripts Luau du kit (moteur, outils/studio). Lancée par la CI.
 std = "roblox"
 
 [lints]

@@ -2,12 +2,12 @@
 
 Chaque section devient les notes de sa release GitHub, publiée automatiquement quand on pose le tag `vX.Y.Z`. Garder les nouveautés en tête : le contrôle « Kit à jour » des amis les lit en premier. Remplacer « à publier » par la date avant de poser le tag.
 
-## 1.3.0 — à publier — décors de départ, skill allégé, publication automatique
+## 1.3.0 — à publier — skill allégé, décor sans captures, publication automatique
 
 ### Nouveautés
 
-- **Décors de départ** : quatre lieux prêts, déjà habillés et éclairés, à construire en un appel dans ta place (`decors/`). Une ruelle de nuit, une salle de classe, une supérette et une chambre. Claude les adapte à ton univers au lieu de partir d’une place vide.
 - **Skill allégé** : le skill principal ne garde que le déroulé et les règles. Le décor, la voix, la bande originale, la mise à jour et les pièges sont dans des fiches que Claude ouvre seulement à l’étape concernée. Chaque session consomme moins.
+- **Décor sans captures d’écran** : Claude contrôle chaque lieu avec l’audit et une relecture, puis te le présente en quelques lignes. Tu le regardes toi-même dans Studio.
 - **Kit vérifié à chaque proposition** : les tests tournent sur chaque pull request, avec la vérification des scripts Luau et des liens de la documentation.
 - **Versions publiées automatiquement** : un tag construit le ZIP et la release à partir de ce journal.
 

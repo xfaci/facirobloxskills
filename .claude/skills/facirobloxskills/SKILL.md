@@ -34,12 +34,12 @@ Chaque étape s’arrête sur un point de contrôle (⏸) montré au créateur.
 | Nouvel univers, bible, pitchs, script | [ecrire.md](fiches/ecrire.md) | Trois pitchs, puis le script en tableau, puis `script.json`. |
 | Bande originale | [musiques.md](fiches/musiques.md) | La playlist téléchargée par le créateur, triée et notée dans la bible. |
 | Voix et bruitages | [voix.md](fiches/voix.md) | Devis, oui, une génération par prise, puis l’écoute de `Audio/voice.wav`. |
-| Casting, décor et lumière | [decor.md](fiches/decor.md) | Le groupe, un gros plan, et chaque décor en 9:16 (large, moyen, gros plan) **déjà repassé**. |
+| Casting, décor et lumière | [decor.md](fiches/decor.md) | Le groupe et un gros plan du casting. Chaque décor audité et **déjà repassé**, sans capture d’écran. |
 | Plans et prises | [tournage.md](fiches/tournage.md) | Contrôle automatique « propre », planche contact, prises sans texture qui se charge. |
 | Habillage et rendu | [montage.md](fiches/montage.md) | Le MP4, avec ce que tu as vu, écouté et mesuré. |
 | Un symptôme déjà vu | [pieges.md](fiches/pieges.md) | — |
 
-Une nouvelle série suit l’ordre du tableau. La bande originale se télécharge pendant que le script avance. Le décor commence par un décor de départ du kit quand un lieu s’en approche (`decors/`).
+Une nouvelle série suit l’ordre du tableau. La bande originale se télécharge pendant que le script avance.
 
 **Ce que chaque étape demande.** Bible, pitchs, script et devis : Claude seulement. Voix : MCP ElevenLabs, puis Whisper dans `.venv`. Casting, décor, plans et prises : Studio ouvert et MCP Roblox. Rendu : FFmpeg, Pillow et Montserrat dans `.venv`. Ne bloque jamais l’écriture pour un outil qui ne sert que plus tard.
 

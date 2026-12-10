@@ -83,7 +83,6 @@ Claude les lance pour toi. Tu peux aussi les taper depuis le dossier du kit. Sur
 | `.venv/bin/python outils/voix.py importer <episode> A <lien>` | Range la prise générée par le MCP ElevenLabs. |
 | `.venv/bin/python outils/voix.py monter <episode>` | Retrouve chaque mot avec Whisper, monte la voix et écrit le minutage pour Studio. |
 | `.venv/bin/python outils/rendu.py <episode> 1` | Rend `Rendus/v01/film.mp4`. Avec 2, 3… pour les versions suivantes. |
-| `decors/<lieu>.luau` | Dans Studio, par Claude : construit un décor de départ habillé et éclairé (ruelle de nuit, salle de classe, supérette, chambre). |
 | `outils/studio/audit_decor.luau` | Dans Studio, par Claude : audite un décor (détails, matières, lampes, écritures) avant de le montrer. |
 | `outils/studio/controle_plans.luau` | Dans Studio, par Claude : signale les têtes hors cadre, visages cachés et corps qui traversent le décor. |
 
@@ -100,7 +99,7 @@ Chaque commande affiche son étape dans la chaîne de production :
 |---|---|
 | Installer un outil ou réparer une connexion | [Installation guidée, Windows et Mac](guides/Installation.md) |
 | Transformer un univers en short | [Écriture et rythme](guides/Histoires.md) |
-| Construire ton casting, le décor et les plans | [Le moteur Roblox Studio](guides/Studio.md) · [Décors de départ](decors/README.md) |
+| Construire ton casting, le décor et les plans | [Le moteur Roblox Studio](guides/Studio.md) |
 | Produire la voix, les cartes, le son et le MP4 | [Production et formats des fichiers](guides/Production.md) |
 | Voir les consignes que suit Claude | [Le skill facirobloxskills](.claude/skills/facirobloxskills/SKILL.md) et [ses fiches par étape](.claude/skills/facirobloxskills/fiches/) |
 | Adapter les outils | [Moteur](moteur/) · [Outils](outils/) · [Modèles du coffre](modeles/) · [Journal des versions](CHANGELOG.md) |
@@ -113,7 +112,7 @@ Chaque commande affiche son étape dans la chaîne de production :
 
 ## Vérifier le kit lui-même
 
-`tests/controle.py` crée un coffre temporaire, chiffre, importe et monte des prises de test, monte deux plans et vérifie les cartes dans l’image du MP4. `tests/verification.py` contrôle le bilan du poste avec un faux `claude`. `tests/lancement.py` lance le vrai lanceur. Tous fonctionnent hors ligne et tournent sur macOS et Windows dans l’onglet **Actions** du dépôt. `tests/depot.py` vérifie les liens de la documentation, la version, le journal des versions et les décors, et `selene` relit les scripts Luau. Ces contrôles tournent sur chaque pull request.
+`tests/controle.py` crée un coffre temporaire, chiffre, importe et monte des prises de test, monte deux plans et vérifie les cartes dans l’image du MP4. `tests/verification.py` contrôle le bilan du poste avec un faux `claude`. `tests/lancement.py` lance le vrai lanceur. Tous fonctionnent hors ligne et tournent sur macOS et Windows dans l’onglet **Actions** du dépôt. `tests/depot.py` vérifie les liens de la documentation, la version et le journal des versions, et `selene` relit les scripts Luau. Ces contrôles tournent sur chaque pull request.
 
 **Publier une version.** Mets la version dans `outils/banniere.py` et la bannière du README, date sa section dans [CHANGELOG.md](CHANGELOG.md) (nouveautés en tête), fusionne dans `main`, puis pose le tag : `git tag v1.3.0 && git push origin v1.3.0`. Le flux **Publier une version** vérifie la version, construit le ZIP avec `git archive` et crée la release. Le contrôle « Kit à jour » des amis la voit aussitôt.
 

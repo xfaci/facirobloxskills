@@ -1,4 +1,4 @@
-"""Contrôles du dépôt, sans réseau : liens de la documentation, version, journal des versions, décors."""
+"""Contrôles du dépôt, sans réseau : liens de la documentation, version, journal des versions."""
 from pathlib import Path
 import re
 import sys
@@ -49,13 +49,4 @@ titre, texte = notes_version.notes(f"v{v}", publiable)
 assert titre.startswith(f"facirobloxskills {v} — ") and texte.startswith("### Nouveautés"), texte[:80]
 assert f"facirobloxskills-v{v}.zip" in texte and "## Installer" in texte
 
-# 4. Chaque décor de départ est décrit dans decors/README.md, et le README de decors ne cite que des fichiers présents.
-decors = sorted(p.name for p in (ROOT / "decors").glob("*.luau"))
-assert decors, "Aucun décor de départ"
-liste = (ROOT / "decors/README.md").read_text(encoding="utf-8")
-for nom in decors:
-    assert nom in liste, f"{nom} absent de decors/README.md"
-    source = (ROOT / "decors" / nom).read_text(encoding="utf-8")
-    assert "Decors" in source and "set =" in source and "VUES" in source, f"{nom} : en-tête incomplet (Decors, set, VUES)"
-
-print(f"Liens, version {v}, notes de release et {len(decors)} décors de départ vérifiés.")
+print(f"Liens de la documentation, version {v} et notes de release vérifiés.")

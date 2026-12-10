@@ -7,7 +7,7 @@
 3. **Bible, avant le script.** Remplis `Serie.md` :
    - la règle du monde et ce que la série révélera d’un épisode à l’autre ;
    - pour chaque personnage, ce qui le rend reconnaissable en R6 à trois mètres : coiffure et couleur, tenue, accessoire signature, visage AltiWyre de repos, couleur de sa carte de nom, registre d’Adam ;
-   - deux ou trois lieux réutilisables pour le pilote, ce que la caméra doit y lire et le décor de départ du kit le plus proche (voir [la fiche décor](decor.md)) ;
+   - deux ou trois lieux réutilisables pour le pilote, et ce que la caméra doit y lire ;
    - un motif récurrent (objet, son ou lumière) qui servira d’indice ;
    - les décisions de fidélité : les noms canon gardés, ce qui est inventé. Écris la narration avec tes mots, sans recopier les dialogues de l’œuvre.
 4. **⏸ La bande originale**, à télécharger par le créateur : suis [la fiche musiques](musiques.md). Les pitchs et le script avancent pendant ce temps.
