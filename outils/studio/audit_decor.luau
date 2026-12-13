@@ -2,7 +2,8 @@
 -- Colle ce fichier dans execute_luau, puis :
 --   return _G.FACI_AUDIT("Decors.Ruelle")   -- chemin du décor sous Workspace
 --   return _G.FACI_AUDIT()                  -- éclairage et réglages de Config seulement
--- Il donne des chiffres et des alertes. La capture 9:16 reste le juge : un décor peut passer l'audit et rester vide à l'image.
+-- Il donne des chiffres et des alertes. Un décor peut passer l'audit et rester vide à l'image : relis-le aussi plan par plan.
+-- Note les chiffres avant et après l'étape finition : ils disent ce qu'elle a vraiment ajouté.
 local Lighting = game:GetService("Lighting")
 local RS = game:GetService("ReplicatedStorage")
 
@@ -14,7 +15,7 @@ end
 
 local function lum(c) return 0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B end
 
-local SEUILS = {pieces = 80, uni = 0.7, couleurs = 8, lampe = 2, hauteur = 14, ambiant = 0.45, neon = 4}
+local SEUILS = {pieces = 80, uni = 0.7, couleurs = 8, lampe = 2, hauteur = 14, ambiant = 0.5, neon = 4}
 
 _G.FACI_AUDIT = function(path)
 	local root = nil
@@ -121,7 +122,7 @@ _G.FACI_AUDIT = function(path)
 			warn(string.format("%d lampes au-dessus de Brightness %d : risque de brûler les visages. Des plafonniers de gymnase à 1,5 brûlaient tout, 0,45 suffisait.", tooBright, SEUILS.lampe))
 		end
 		if neonOpaque > 0 then
-			warn(string.format("%d grandes pièces en Neon opaque : vérifie sur la capture qu'elles ne virent pas au blanc et ne débordent pas. Sinon transparence vers 0,6–0,7, ou Bloom plus bas sur ces plans.", neonOpaque))
+			warn(string.format("%d grandes pièces en Neon opaque : elles risquent de virer au blanc et de déborder. Transparence vers 0,6–0,7, ou Bloom plus bas sur ces plans.", neonOpaque))
 		end
 		if texts == 0 then
 			warn("Aucune écriture : une enseigne, une plaque, une affiche ou une étiquette lisible fait reconnaître le lieu en une seconde.")
@@ -131,7 +132,7 @@ _G.FACI_AUDIT = function(path)
 		end
 	end
 
-	if #alerts == 0 then table.insert(alerts, "Aucune alerte. Passe aux captures 9:16 : large, moyen, gros plan.") end
+	if #alerts == 0 then table.insert(alerts, "Aucune alerte. Relis le décor plan par plan.") end
 	return table.concat(lines, "\n") .. "\n" .. table.concat(alerts, "\n")
 end
 return "audit_decor chargé : return _G.FACI_AUDIT(\"Chemin.Du.Decor\")"

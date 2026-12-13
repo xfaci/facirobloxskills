@@ -6,19 +6,50 @@
 --   return _G.FACI_CHECK(1, 20, {0.1, 0.5, 0.9})  -- plus fin, pour les gestes qui se croisent
 --   _G.FACI_D.apply(t)                        -- pose l'instant t (en secondes) pour une capture : le cadre 9:16
 --                                                est la bande verticale centrale du viewport, large de 9/16 de sa hauteur
+--   return _G.FACI_JOUE(4, 6)                 -- joue les plans 4 à 6 à vitesse réelle, pour que le créateur les regarde dans Studio
+--   return _G.FACI_ESSAI({cam = …, actors = …, vfx = …}, 2)  -- joue 2 s d'un plan libre, avant d'avoir écrit Shots : essai d'effet ou de lumière
 --   return _G.FACI_CLEAN()                    -- range tout : à lancer avant de sauvegarder la place
 -- Le contrôle ne remplace pas la planche début, milieu, fin de chaque plan : il trouve vite les erreurs grossières.
 local RS = game:GetService("ReplicatedStorage")
 local STAGE = "FaciCinematicStage"
 
-_G.FACI_PREP = function()
+local function charge()
 	local old = RS:FindFirstChild("FaciPreview"); if old then old:Destroy() end
 	local f = RS.Cinematic:Clone(); f.Name = "FaciPreview"; f.Parent = RS   -- une copie : require ne garde pas l'ancienne version
 	local D = require(f.Director)
 	D.ROTATE = false   -- caméra droite : les captures se lisent sans les tourner
-	D.setup(); D.shots = D.loadShots()
+	D.setup()
 	_G.FACI_D = D
+	return D
+end
+local function joue(D, t0, t1)
+	local debut = os.clock()
+	repeat
+		local t = t0 + os.clock() - debut
+		D.apply(math.min(t, t1 - 0.01)); task.wait()
+	until t >= t1
+end
+
+_G.FACI_PREP = function()
+	local D = charge()
+	D.shots = D.loadShots()
 	return #D.shots
+end
+
+_G.FACI_JOUE = function(a, b)
+	local D = assert(_G.FACI_D, "Lance d'abord _G.FACI_PREP()")
+	a = math.clamp(a or 1, 1, #D.shots); b = math.clamp(b or a, a, #D.shots)
+	local fin = D.shots[b + 1]
+	joue(D, math.max(D.shots[a].t, 0), fin and fin.t or D.END)
+	return "plans " .. a .. " à " .. b .. " joués"
+end
+
+_G.FACI_ESSAI = function(plan, duree)
+	local D = charge()
+	plan.t = 0
+	D.shots, D.END = {plan}, duree or 2
+	joue(D, 0, D.END)
+	return "essai joué : " .. D.END .. " s"
 end
 
 _G.FACI_CLEAN = function()

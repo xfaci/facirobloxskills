@@ -1,4 +1,4 @@
-"""Contrôles du dépôt, sans réseau : liens de la documentation, version, journal des versions."""
+"""Contrôles du dépôt, sans réseau : liens de la documentation, guide des effets, version, journal des versions."""
 from pathlib import Path
 import re
 import sys
@@ -49,4 +49,9 @@ titre, texte = notes_version.notes(f"v{v}", publiable)
 assert titre.startswith(f"facirobloxskills {v} — ") and texte.startswith("### Nouveautés"), texte[:80]
 assert f"facirobloxskills-v{v}.zip" in texte and "## Installer" in texte
 
-print(f"Liens de la documentation, version {v} et notes de release vérifiés.")
+# 4. Le guide des effets décrit exactement les effets du moteur.
+moteur = set(re.findall(r"^FX\.(\w+) = function", (ROOT / "moteur/VFX.lua").read_text(encoding="utf-8"), re.M))
+guide = set(re.findall(r"^## ([a-z]+)$", (ROOT / "guides/Effets.md").read_text(encoding="utf-8"), re.M))
+assert moteur and moteur == guide, f"Effets sans guide : {moteur - guide} · dans le guide seulement : {guide - moteur}"
+
+print(f"Liens de la documentation, guide des {len(moteur)} effets, version {v} et notes de release vérifiés.")

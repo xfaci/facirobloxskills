@@ -12,8 +12,14 @@ Univers et sources · Point de vue · Désir du héros · Règle du monde · Ton
 |---|---|---|---|
 
 ## Décors
-| Lieu | Chemin dans Workspace · script `Studio/decors/` | Réglage de lumière (`Config.sets`) et sources visibles | Détails signature de l’univers | Captures 9:16 validées |
+| Lieu | Chemin dans Workspace · script `Studio/decors/` | Réglage de lumière (`Config.sets`) et sources visibles | Détails signature de l’univers | Finition : date, pièces avant → après |
 |---|---|---|---|---|
+
+## Effets
+Une couleur par pouvoir ou par personnage, gardée d’un épisode à l’autre.
+
+| Personnage, pouvoir ou lieu | Effet et réglages (`kind`, `col`…) | Quand il revient |
+|---|---|---|
 
 ## Musiques
 **Playlist source** · lien YouTube de la bande originale, nombre de pistes, date du téléchargement. Fichiers dans [Musiques](Musiques).

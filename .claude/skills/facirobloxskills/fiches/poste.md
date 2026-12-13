@@ -11,7 +11,7 @@ Le bilan contient le contrôle `maj` (« Kit à jour »), qui compare la version
 - `attention` : annonce-le en tête du bilan avec `version_disponible`, deux ou trois nouveautés tirées de `nouveautes` et le `lien`, puis propose la mise à jour **avant** de produire. Rien sans le oui du créateur.
 - Kit cloné (dossier `.git`) : montre d’abord `git status`. S’il a modifié des fichiers du kit, ne les écrase pas : demande-lui quoi en faire. Puis `git pull`.
 - Kit téléchargé en ZIP : guide-le. Télécharger le ZIP de la release, l’extraire dans un nouveau dossier, y copier `Mon studio/` (Obsidian fermé), relancer le lanceur depuis ce dossier.
-- Les places Studio déjà créées gardent leur ancien moteur. Si la nouveauté touche `moteur/`, propose de reporter `Director.lua` dans le ModuleScript `Director` de chaque place, en Edit, et d’ajouter à la main les nouvelles entrées de `Config.lua` sans toucher à ses réglages. Sauvegarde, puis nouveau Play.
+- Les places Studio déjà créées gardent leur ancien moteur. Si la nouveauté touche `moteur/`, propose de reporter `Director.lua` dans le ModuleScript `Director` de chaque place, en Edit, d’ajouter les modules qui manquent (`VFX.lua` depuis la 1.4) et, à la main, les nouvelles entrées de `Config.lua` sans toucher à ses réglages. Sauvegarde, puis nouveau Play.
 - `inconnu` (hors ligne, GitHub muet) : n’en parle pas.
 
 ## Connexions MCP, depuis la session
@@ -33,7 +33,7 @@ Ne bloque jamais l’écriture pour un outil qui ne sert que plus tard.
 | Enregistrer la voix | MCP ElevenLabs connecté |
 | Monter la voix | FFmpeg + FFprobe, Whisper dans `.venv` (le modèle, environ 1,6 Go, se télécharge au premier montage) |
 | Rendre le MP4 | FFmpeg + FFprobe, Pillow + Montserrat dans `.venv` |
-| Casting, décor, plans, prises | Roblox Studio ouvert + MCP Roblox connecté |
+| Casting, décor, finition, plans, prises | Roblox Studio ouvert + MCP Roblox connecté |
 | Bruitages ou musique générés | MCP ElevenLabs, après devis accepté |
 
 **Rends compte en trois lignes** : ce qui est prêt, ce qui bloque quelle étape, et **un seul** geste à faire maintenant. Attends que le créateur l’ait fait avant de donner le suivant. Note dans `Mon studio/Setup.md`, sous « Contrôles dans Claude », la date, la place Studio vue et l’identifiant d’Adam trouvé.

@@ -12,7 +12,13 @@
 | La voix aiguë grésille | Filtre avant et après le changement de hauteur. |
 | Le dernier mot est coupé | Augmente la marge `apres` de la ligne, remonte la voix et mets à jour le timing. |
 | Fin d’un cri ou d’un « t » final rognée | Whisper finit les mots criés trop tôt. Écoute chaque coupure, puis augmente `apres` sur ces lignes. |
-| Le décor paraît vide ou plat à l’image | Refais les passes 2 et 3 de [la fiche décor](decor.md) : trois échelles d’objets, matières, verticale, lampes du lieu. Lance l’audit. |
+| Le décor paraît vide ou plat à l’image | Refais [la finition](finition.md) sur ce cadrage : cinq endroits à habiller, trois lumières par visage, des zones claires et sombres. Lance l’audit. |
+| Un effet va beaucoup trop vite dans le film | ParticleEmitter, Tween ou script joué en temps réel pendant une prise à 0,25×. Utilise un effet de [VFX.lua](../../../../guides/Effets.md). |
+| Un effet demandé n’apparaît pas | Nom de `kind` inconnu (avertissement dans la sortie de Studio), ou place d’avant la 1.4 sans ModuleScript `VFX` : ajoute-le et mets `Director` à jour. |
+| Un effet brûle ou cache le visage | Baisse `bright`, `n` ou `size`, ou vise `part = "Torso"`. |
+| Plan sombre ou brûlé juste après un changement de lieu | La lumière met 4 à 5 s à se poser après un grand saut de caméra : un lieu par prise, ou `longHold = 5`. |
+| Une lampe reste allumée ou éteinte dans les plans suivants | `lights` n’est pas remis d’un plan à l’autre : donne l’état de la lampe dans chaque plan de la scène. |
+| Texte ou objet transparent invisible derrière une vitre | Le matériau `Glass` les cache : SmoothPlastic à 0,75 de transparence. |
 | L’horizon est bleu nuit derrière un plan de jour | Grade `day` sur ce lieu. |
 | Les visages sont brûlés ou l’image délavée | Ambiant plus sombre, lampes autour de 0,5 avec ombres, Bloom plus bas. |
 | La scène de nuit est presque noire | Ajoute les sources du lieu, une contre-lumière et un débouchage faible près des acteurs. Juge sur le gros plan. |
