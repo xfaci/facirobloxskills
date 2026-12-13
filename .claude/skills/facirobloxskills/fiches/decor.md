@@ -1,6 +1,6 @@
-# Fiche · Casting, décor et lumière
+# Fiche · Casting et décor
 
-Les amis qui ont testé la v1.1 ont tous dû repasser leurs décors pour les détails et la lumière. **Ce que tu montres au créateur est déjà cette deuxième passe** : construis, audite, corrige, puis présente.
+Cette fiche bâtit le lieu et pose sa lumière de base. [La finition](finition.md) repasse ensuite dessus : lumières améliorées, détails ajoutés, effets préparés. **Le créateur ne voit le décor qu’après elle.**
 
 ## Casting
 
@@ -33,17 +33,17 @@ Le lieu est éclairé par ses propres sources, pas par l’ambiant.
 - `Lighting.Technology` doit valoir **Future**, sinon les lampes ne font pas d’ombres. Les places créées par le kit l’ont déjà. Aucun script ne peut le lire ni le changer : dans une place plus ancienne, demande au créateur de le régler dans les Properties de Lighting.
 - Un réglage par lieu dans `Config.sets` (`clock`, `bright`, `amb`, `out`, `grade`), appelé par `set = "…"` dans chaque plan. Pars de `day`, `indoor`, `sunset` ou `night`. Le Director crée ColorCorrection, Bloom et Atmosphere s’ils manquent.
 - **Intérieur** : ambiant sombre (vers `#34302E`), ce sont les lampes, ombres actives, qui dessinent les visages. Des plafonniers à Brightness 1,5 brûlaient tout un gymnase ; 0,45 suffisait.
-- **Chaque source visible est une vraie source** : un tube Neon avec une PointLight (Range 18, Brightness 1,1, Shadows), une fenêtre avec une SurfaceLight (Brightness 1,6, Range 12, Angle 110), un lampadaire avec une SpotLight vers le sol.
+- **Chaque source visible est une vraie source** : un tube Neon avec une PointLight (Range 18, Shadows, Brightness 0,3 à 0,55 dans une pièce, 1 dehors la nuit), une fenêtre avec une SurfaceLight (Brightness 1,5, Range 12, Angle 110), un lampadaire avec une SpotLight vers le sol.
 - **Les visages des gros plans** : une lumière principale de côté, une contre-lumière derrière l’acteur qui détache ses cheveux du fond, et un débouchage faible (PointLight sans ombre) si l’autre moitié du visage tombe dans le noir. La nuit, l’image reste lisible : une ruelle presque noire a dû être rééclairée.
 - **La couleur** : une teinte dominante par lieu et un accent (néon, écran, couchant). Un contraste chaud et froid entre l’intérieur et l’extérieur.
 - **Le Neon** : opaque, il vire au blanc avec le Bloom et déborde sur les bords du cadre. Pour un halo ou un fantôme, Transparency vers 0,68.
 - **Le jour en extérieur** : grade `day`. Une atmosphère au decay sombre noircit l’horizon des plans de jour.
 - Allume ou éteins une lampe plan par plan : `lights = {["Decors.Rue.Lampadaire3"] = false}`.
 
-## Le contrôle, avant de présenter
+## Le contrôle
 
 Pas de capture d’écran du décor : l’audit et la relecture suffisent. Le créateur regarde le lieu lui-même dans Studio.
 
 1. Colle `outils/studio/audit_decor.luau` dans `execute_luau`, puis `return _G.FACI_AUDIT("Decors.<Nom>")`. Traite chaque alerte, ou dis au créateur pourquoi tu la gardes.
 2. Relis le décor d’après ce que tu as construit et la liste des plans : le lieu se reconnaît-il sans le son (enseigne, écritures, objet signature) ? Une grande surface reste-t-elle unie ? Y a-t-il du vide derrière une fenêtre, une porte ou au-dessus des têtes ? Chaque cadrage prévu a-t-il une lampe de côté pour le visage et une contre-lumière ? Y a-t-il un accent de couleur ? Corrige, puis relance l’audit.
-3. **⏸ Présente le décor** en quelques lignes : ce qu’il contient, ses lumières, le résultat de l’audit et ce que la deuxième passe a changé.
+3. Enchaîne sur [la finition](finition.md) sans t’arrêter : c’est elle qui présente le lieu au créateur.

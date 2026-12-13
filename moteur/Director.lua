@@ -399,6 +399,7 @@ local function applyGrade(g)
 end
 -- back to the place's own look (after an Edit preview)
 function D.reset()
+	if D.VFX then D.VFX.clear() end
 	applyGrade(GRADES.default)
 	for _, x in state.hidden or {} do x.LocalTransparencyModifier = 0 end
 	state = {}
@@ -615,6 +616,8 @@ function D.apply(t)
 	for i = si + 1, #sparks do if sparks[i].CFrame ~= HIDE then sparks[i].CFrame = HIDE end end
 	if s.fx then s.fx(lt, t, dur) end
 	local pos, look, fov = camApply(s.cam, lt, dur, t)
+	-- effects of the shot (VFX module): last, they follow the posed actors and the final camera
+	if D.VFX then pos, look, fov = D.VFX.apply(D, s, {lt = lt, t = t, dur = dur, idx = idx, roots = roots, A = A, pos = pos, look = look, fov = fov}) end
 	return idx, pos, look, fov
 end
 
@@ -662,6 +665,7 @@ function D.play(lead, opts)
 		D.apply(math.min(film, D.END))
 		if r < 0 then
 			local white = r > -1.0 and r < -0.7   -- 0.3 s: Studio can drop ~0.5 s of frames when play starts
+			applyGrade(GRADES.default)   -- the slate fills the frame: a tinted first shot must not colour the sync flash
 			slate.Color = white and Color3.new(1, 1, 1) or Color3.new(0, 0, 0)
 			slate.Material = white and Enum.Material.Neon or Enum.Material.SmoothPlastic
 			slate.CFrame = workspace.CurrentCamera.CFrame * CFrame.new(0, 0, -0.6)
@@ -712,5 +716,9 @@ function D.warm(first, last)
 	end
 	return "warm " .. first .. "-" .. last
 end
+
+-- the effects library sits next to this Director; a place made before it existed simply runs without effects
+local vfx = script.Parent:FindFirstChild("VFX")
+if vfx then D.VFX = require(vfx) end
 
 return D

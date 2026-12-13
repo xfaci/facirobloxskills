@@ -1,7 +1,7 @@
 ---
 name: facirobloxskills
-description: Studio de shorts Roblox « In this town, … ». Vérifie le poste (Python, FFmpeg, Roblox Studio, Obsidian), les connexions MCP Roblox Studio et ElevenLabs et les mises à jour du kit sur GitHub, transforme n’importe quel univers (jeu vidéo, anime, webtoon, film, histoire originale) en série, propose trois pitchs, écrit le script anglais, fait télécharger la bande originale, puis pilote la voix Adam, le décor et la lumière, le tournage dans Studio et le montage MP4 vertical. À utiliser pour un setup, « vérifie mon installation », une mise à jour du kit, un MCP qui ne répond pas, une nouvelle série ou un nouvel univers, une idée de vidéo, un pitch, un épisode, un script, les musiques, la voix, un décor, l’éclairage, le tournage, le montage, la correction d’un rendu ou une reprise.
-argument-hint: "[verifier | maj | serie <univers> | pitch | episode | decor | tourner | monter | reprendre]"
+description: Studio de shorts Roblox « In this town, … ». Vérifie le poste (Python, FFmpeg, Roblox Studio, Obsidian), les connexions MCP Roblox Studio et ElevenLabs et les mises à jour du kit sur GitHub, transforme n’importe quel univers (jeu vidéo, anime, webtoon, film, histoire originale) en série, propose trois pitchs, écrit le script anglais, fait télécharger la bande originale, puis pilote la voix Adam, le décor, la finition (lumières, détails, effets VFX), le tournage dans Studio et le montage MP4 vertical. À utiliser pour un setup, « vérifie mon installation », une mise à jour du kit, un MCP qui ne répond pas, une nouvelle série ou un nouvel univers, une idée de vidéo, un pitch, un épisode, un script, les musiques, la voix, un décor, l’éclairage, un effet ou VFX, le tournage, le montage, la correction d’un rendu ou une reprise.
+argument-hint: "[verifier | maj | serie <univers> | pitch | episode | decor | finition | tourner | monter | reprendre]"
 ---
 
 # FACI ROBLOX SKILL
@@ -34,14 +34,15 @@ Chaque étape s’arrête sur un point de contrôle (⏸) montré au créateur.
 | Nouvel univers, bible, pitchs, script | [ecrire.md](fiches/ecrire.md) | Trois pitchs, puis le script en tableau, puis `script.json`. |
 | Bande originale | [musiques.md](fiches/musiques.md) | La playlist téléchargée par le créateur, triée et notée dans la bible. |
 | Voix et bruitages | [voix.md](fiches/voix.md) | Devis, oui, une génération par prise, puis l’écoute de `Audio/voice.wav`. |
-| Casting, décor et lumière | [decor.md](fiches/decor.md) | Le groupe et un gros plan du casting. Chaque décor audité et **déjà repassé**, sans capture d’écran. |
+| Casting et décor | [decor.md](fiches/decor.md) | Le groupe et un gros plan du casting. Le décor, lui, se présente après la finition. |
+| **Finition** : lumières améliorées, build plus détaillé, VFX préparés | [finition.md](fiches/finition.md) | Ce qui a changé en lumière, pièces avant → après, liste des effets. Sans capture d’écran : le créateur regarde dans Studio. |
 | Plans et prises | [tournage.md](fiches/tournage.md) | Contrôle automatique « propre », planche contact, prises sans texture qui se charge. |
 | Habillage et rendu | [montage.md](fiches/montage.md) | Le MP4, avec ce que tu as vu, écouté et mesuré. |
 | Un symptôme déjà vu | [pieges.md](fiches/pieges.md) | — |
 
-Une nouvelle série suit l’ordre du tableau. La bande originale se télécharge pendant que le script avance.
+Une nouvelle série suit l’ordre du tableau. **La finition se fait pour chaque épisode**, avant d’écrire les plans, même si le décor paraît bon. La bande originale se télécharge pendant que le script avance.
 
-**Ce que chaque étape demande.** Bible, pitchs, script et devis : Claude seulement. Voix : MCP ElevenLabs, puis Whisper dans `.venv`. Casting, décor, plans et prises : Studio ouvert et MCP Roblox. Rendu : FFmpeg, Pillow et Montserrat dans `.venv`. Ne bloque jamais l’écriture pour un outil qui ne sert que plus tard.
+**Ce que chaque étape demande.** Bible, pitchs, script et devis : Claude seulement. Voix : MCP ElevenLabs, puis Whisper dans `.venv`. Casting, décor, finition, plans et prises : Studio ouvert et MCP Roblox. Rendu : FFmpeg, Pillow et Montserrat dans `.venv`. Ne bloque jamais l’écriture pour un outil qui ne sert que plus tard.
 
 ## Reprendre
 

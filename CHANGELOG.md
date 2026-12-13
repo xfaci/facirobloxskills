@@ -2,6 +2,19 @@
 
 Chaque section devient les notes de sa release GitHub, publiée automatiquement quand on pose le tag `vX.Y.Z`. Garder les nouveautés en tête : le contrôle « Kit à jour » des amis les lit en premier. Remplacer « à publier » par la date avant de poser le tag.
 
+## 1.4.0 — 14 décembre 2026 — étape finition : lumières, détails et effets
+
+### Nouveautés
+
+- **Nouvelle étape « Finition »** : après le décor et avant les plans, Claude repasse sur chaque lieu. Il améliore les lumières cadrage par cadrage, ajoute 100 à 200 pièces là où la caméra regarde et prépare les effets. Il te dit ensuite ce qui a changé.
+- **21 effets prêts à tourner** : aura, cercle de pouvoir, éclair, rayon, onde de choc, téléportation, halo, yeux lumineux, cœurs, neige, pluie, pétales, braises, secousse, zoom… Ils suivent les acteurs et gardent la bonne vitesse une fois la prise accélérée.
+- **Effets visibles avant le tournage** : Claude peut jouer un effet, une lumière ou un plan à vitesse réelle dans Studio pour te le montrer.
+- **Prises plus sûres** : le flash de synchronisation reste blanc même quand le premier plan est teinté.
+
+### Mettre à jour depuis la 1.3
+
+Si tu as cloné le dépôt, `git pull`. Sinon, extrais le nouveau ZIP dans un nouveau dossier et copie ton dossier `Mon studio` dedans. **Le moteur Studio change** : pour avoir les effets dans une place déjà créée, demande à Claude d’y ajouter le module `VFX` et de mettre `Director` à jour. Tes plans, tes décors et ton casting ne bougent pas.
+
 ## 1.3.1 — 10 décembre 2026 — nouveautés plus nettes à la mise à jour
 
 ### Nouveautés

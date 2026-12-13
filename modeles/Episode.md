@@ -15,6 +15,12 @@
 **Dernière réplique, personnage et raccord vers la première image** ·  
 **Durée cible / durée montée** · 40–60 s par défaut.
 
+## Effets
+À remplir pendant la finition, avant les plans.
+
+| Ligne et mot | Effet (`kind`) | Acteur ou lieu | Couleur et réglages | Ce qu’il raconte | Bruitage |
+|---|---|---|---|---|---|
+
 ## Revue
 | Plan, ligne ou mot | Ce qu’on voit / entend | Décision du créateur | Prise, fichier ou version |
 |---|---|---|---|

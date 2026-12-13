@@ -4,7 +4,7 @@
   █████╗  ███████║██║     ██║    « In this town, … »
   ██╔══╝  ██╔══██║██║     ██║    ton univers, ta règle, ton twist
   ██║     ██║  ██║╚██████╗██║    Adam · Roblox Studio · MP4 9:16
-  ╚═╝     ╚═╝  ╚═╝ ╚═════╝╚═╝    FACI ROBLOX SKILL · v1.3.1
+  ╚═╝     ╚═╝  ╚═╝ ╚═════╝╚═╝    FACI ROBLOX SKILL · v1.4.0
 
   UNIVERS ━━▶ SCRIPT ━━▶ VOIX ━━▶ STUDIO ━━▶ HABILLAGE ━━▶ MP4
 ```
@@ -44,7 +44,7 @@ Le lanceur vérifie tout ton poste : la version du kit face à la dernière rele
 ━━ POSTE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   ✔  Python 3.10+         Python 3.12.8
   ✔  Claude Code + skill  2.1.30 (Claude Code) · terminal
-  ✔  Kit à jour           v1.3.1, la dernière version publiée
+  ✔  Kit à jour           v1.4.0, la dernière version publiée
   ✔  FFmpeg + FFprobe     ffmpeg version 7.1
   ✔  Pillow + Montserrat  Environnement .venv du kit
   ✔  Whisper (minutage)   faster-whisper et son modèle présents
@@ -69,7 +69,7 @@ Dans Claude, ouvert dans le dossier du kit :
 
 > /facirobloxskills Je veux un In this town dans Hollow Knight. Propose-moi trois pitchs.
 
-Le kit comprend le moteur R6, **25 expressions du facepack AltiWyre**, la voix **Adam**, les **title cards** animées et les sous-titres mot à mot en **Montserrat ExtraBold**. L’export est un MP4 **1080 × 1920, 30 images/s**.
+Le kit comprend le moteur R6, **25 expressions du facepack AltiWyre**, **21 effets** (aura, éclair, téléportation, neige, pétales…), la voix **Adam**, les **title cards** animées et les sous-titres mot à mot en **Montserrat ExtraBold**. L’export est un MP4 **1080 × 1920, 30 images/s**.
 
 ## Les commandes
 
@@ -83,8 +83,8 @@ Claude les lance pour toi. Tu peux aussi les taper depuis le dossier du kit. Sur
 | `.venv/bin/python outils/voix.py importer <episode> A <lien>` | Range la prise générée par le MCP ElevenLabs. |
 | `.venv/bin/python outils/voix.py monter <episode>` | Retrouve chaque mot avec Whisper, monte la voix et écrit le minutage pour Studio. |
 | `.venv/bin/python outils/rendu.py <episode> 1` | Rend `Rendus/v01/film.mp4`. Avec 2, 3… pour les versions suivantes. |
-| `outils/studio/audit_decor.luau` | Dans Studio, par Claude : audite un décor (détails, matières, lampes, écritures) avant de le montrer. |
-| `outils/studio/controle_plans.luau` | Dans Studio, par Claude : signale les têtes hors cadre, visages cachés et corps qui traversent le décor. |
+| `outils/studio/audit_decor.luau` | Dans Studio, par Claude : audite un décor (détails, matières, lampes, écritures), avant et après la finition. |
+| `outils/studio/controle_plans.luau` | Dans Studio, par Claude : signale les têtes hors cadre, visages cachés et corps qui traversent le décor, et joue un plan ou un effet pour te le montrer. |
 
 Chaque commande affiche son étape dans la chaîne de production :
 
@@ -100,6 +100,7 @@ Chaque commande affiche son étape dans la chaîne de production :
 | Installer un outil ou réparer une connexion | [Installation guidée, Windows et Mac](guides/Installation.md) |
 | Transformer un univers en short | [Écriture et rythme](guides/Histoires.md) |
 | Construire ton casting, le décor et les plans | [Le moteur Roblox Studio](guides/Studio.md) |
+| Ajouter un effet à un plan | [Les 21 effets et leurs réglages](guides/Effets.md) |
 | Produire la voix, les cartes, le son et le MP4 | [Production et formats des fichiers](guides/Production.md) |
 | Voir les consignes que suit Claude | [Le skill facirobloxskills](.claude/skills/facirobloxskills/SKILL.md) et [ses fiches par étape](.claude/skills/facirobloxskills/fiches/) |
 | Adapter les outils | [Moteur](moteur/) · [Outils](outils/) · [Modèles du coffre](modeles/) · [Journal des versions](CHANGELOG.md) |
@@ -112,7 +113,7 @@ Chaque commande affiche son étape dans la chaîne de production :
 
 ## Vérifier le kit lui-même
 
-`tests/controle.py` crée un coffre temporaire, chiffre, importe et monte des prises de test, monte deux plans et vérifie les cartes dans l’image du MP4. `tests/verification.py` contrôle le bilan du poste avec un faux `claude`. `tests/lancement.py` lance le vrai lanceur. Tous fonctionnent hors ligne et tournent sur macOS et Windows dans l’onglet **Actions** du dépôt. `tests/depot.py` vérifie les liens de la documentation, la version et le journal des versions, et `selene` relit les scripts Luau. Ces contrôles tournent sur chaque pull request.
+`tests/controle.py` crée un coffre temporaire, chiffre, importe et monte des prises de test, monte deux plans et vérifie les cartes dans l’image du MP4. `tests/verification.py` contrôle le bilan du poste avec un faux `claude`. `tests/lancement.py` lance le vrai lanceur. Tous fonctionnent hors ligne et tournent sur macOS et Windows dans l’onglet **Actions** du dépôt. `tests/depot.py` vérifie les liens de la documentation, le guide des effets, la version et le journal des versions, et `selene` relit les scripts Luau. Ces contrôles tournent sur chaque pull request.
 
 **Publier une version.** Mets la version dans `outils/banniere.py` et la bannière du README, date sa section dans [CHANGELOG.md](CHANGELOG.md) (nouveautés en tête), fusionne dans `main`, puis pose le tag : `git tag v1.3.0 && git push origin v1.3.0`. Le flux **Publier une version** vérifie la version, construit le ZIP avec `git archive` et crée la release. Le contrôle « Kit à jour » des amis la voit aussitôt.
 
