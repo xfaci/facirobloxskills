@@ -2,8 +2,10 @@
 -- acteur ou son propre bras), caméra dans un objet, corps dans le décor ou dans un autre acteur.
 -- Colle ce fichier dans execute_luau, puis :
 --   return _G.FACI_PREP()                     -- copie Cinematic et pose la scène, renvoie le nombre de plans
---   return _G.FACI_CHECK(1, 20)               -- plans 1 à 20, à 15 % et 85 % de chaque plan
+--   return _G.FACI_CHECK(1, 20)               -- plans 1 à 20, à 15 % et 85 % de chaque plan, et au milieu si la caméra bouge
 --   return _G.FACI_CHECK(1, 20, {0.1, 0.5, 0.9})  -- plus fin, pour les gestes qui se croisent
+--   return _G.FACI_CAMERA()                   -- mesure les mouvements de caméra : part de plans qui bougent, plans fixes
+--                                                d'affilée, cadrages répétés, réglages inconnus
 --   _G.FACI_D.apply(t)                        -- pose l'instant t (en secondes) pour une capture : le cadre 9:16
 --                                                est la bande verticale centrale du viewport, large de 9/16 de sa hauteur
 --   return _G.FACI_JOUE(4, 6)                 -- joue les plans 4 à 6 à vitesse réelle, pour que le créateur les regarde dans Studio
@@ -14,6 +16,8 @@ local RS = game:GetService("ReplicatedStorage")
 local STAGE = "FaciCinematicStage"
 
 local function charge()
+	if _G.FACI_D and _G.FACI_D.reset then pcall(_G.FACI_D.reset) end   -- la lumière, les lampes et les fenêtres de la place, avant que la nouvelle copie les lise
+	if _G.FACI_D and _G.FACI_D.free then pcall(_G.FACI_D.free) end   -- les bouches peintes en mémoire par la copie précédente
 	local old = RS:FindFirstChild("FaciPreview"); if old then old:Destroy() end
 	local f = RS.Cinematic:Clone(); f.Name = "FaciPreview"; f.Parent = RS   -- une copie : require ne garde pas l'ancienne version
 	local D = require(f.Director)
@@ -55,6 +59,7 @@ end
 _G.FACI_CLEAN = function()
 	local D = _G.FACI_D
 	if D and D.reset then pcall(D.reset) end
+	if D and D.free then pcall(D.free) end
 	local st = workspace:FindFirstChild(STAGE); if st then st:Destroy() end
 	local p = RS:FindFirstChild("FaciPreview"); if p then p:Destroy() end
 	_G.FACI_D = nil
@@ -69,6 +74,72 @@ local function seatLike(n)
 	return false
 end
 local function visible(p) return p.Transparency < 0.8 and p.LocalTransparencyModifier < 0.5 end
+
+-- Les instants à regarder dans un plan : le milieu aussi si la caméra bouge, jamais pendant un filé.
+local function instants(c, dur, fracs)
+	local bouge = c.to or c.lookTo or c.orbit or c.dolly or c.follow or c.track
+	local r = {}
+	for _, fr in fracs or (bouge and {0.15, 0.5, 0.85} or {0.15, 0.85}) do
+		local x = fr * dur
+		if c.whip then x = math.max(x, math.min(0.2, dur * 0.6)) end
+		if c.whipOut then x = math.min(x, math.max(dur - 0.14, dur * 0.4)) end
+		table.insert(r, x)
+	end
+	return r
+end
+
+local function angle(u, v) return math.deg(math.acos(math.clamp(u.Unit:Dot(v.Unit), -1, 1))) end
+
+-- Mesure chaque plan sans la dérive de la caméra à l'épaule : ce qui compte est ce qu'on voit bouger, pas ce qui est écrit.
+_G.FACI_CAMERA = function(a, b)
+	local D = assert(_G.FACI_D, "Lance d'abord _G.FACI_PREP()")
+	local cam = workspace.CurrentCamera
+	a, b = math.max(a or 1, 1), math.min(b or #D.shots, #D.shots)
+	local res, bougent, fixes, avant = {}, 0, 0, nil
+	D.HANDHELD = 0
+	for k = a, b do
+		local s, nx = D.shots[k], D.shots[k + 1]
+		local t0, t1 = math.max(s.t, 0), nx and nx.t or D.END
+		local c, notes = s.cam, {}
+		for champ in c do if not D.CAM_FIELDS[champ] then table.insert(notes, "réglage inconnu « " .. champ .. " », sans effet") end end
+		local function vue(t)
+			local _, _, look = D.apply(t)
+			local cf = cam.CFrame
+			local _, _, z = cf:ToOrientation()
+			return {cf = cf, d = (look - cf.Position).Magnitude, fov = cam.FieldOfView, z = math.deg(z)}
+		end
+		local vues = {}
+		for i, x in {0.01, (t1 - t0) / 2, t1 - t0 - 0.01} do vues[i] = vue(t0 + x) end
+		local v1 = vues[1]
+		local trajet, pano, zoom, roulis = 0, 0, 0, 0
+		for i = 2, 3 do
+			local v = vues[i]
+			trajet = math.max(trajet, (v.cf.Position - v1.cf.Position).Magnitude / v1.d * 100)
+			pano = math.max(pano, angle(v.cf.LookVector, v1.cf.LookVector))
+			zoom = math.max(zoom, math.abs(v.fov / v1.fov - 1) * 100)
+			roulis = math.max(roulis, math.abs(v.z - v1.z))
+		end
+		local accent = false
+		for _, e in s.vfx or {} do if e.kind == "shake" or e.kind == "punch" then accent = true end end
+		local vif = trajet >= 5 or pano >= 3 or zoom >= 5 or roulis >= 3 or accent
+		if vif then bougent += 1; fixes = 0 else fixes += 1 end
+		if fixes == 3 then table.insert(notes, "troisième plan fixe d'affilée") elseif fixes > 3 then table.insert(notes, "toujours fixe") end
+		for _, champ in {"to", "lookTo", "fovTo", "dolly", "orbit", "follow", "track"} do
+			if c[champ] and not vif then table.insert(notes, "« " .. champ .. " » demandé, mais le cadre ne bouge presque pas"); break end
+		end
+		if avant and (v1.cf.Position - avant.cf.Position).Magnitude / v1.d < 0.15 and angle(v1.cf.LookVector, avant.cf.LookVector) < 10
+			and math.abs(v1.fov / avant.fov - 1) < 0.12 then
+			table.insert(notes, "même cadrage que la fin du plan précédent")
+		end
+		avant = vues[3]
+		if #notes > 0 then table.insert(res, string.format("#%d (t=%.2f) : %s", k, s.t, table.concat(notes, " ; "))) end
+		if k % 10 == 0 then task.wait() end
+	end
+	D.HANDHELD = 1
+	local n = math.max(b - a + 1, 1)
+	table.insert(res, 1, string.format("%d plans sur %d bougent (%d %%)", bougent, n, math.round(100 * bougent / n)))
+	return table.concat(res, "\n")
+end
 
 _G.FACI_CHECK = function(a, b, fracs)
 	local D = assert(_G.FACI_D, "Lance d'abord _G.FACI_PREP()")
@@ -86,8 +157,8 @@ _G.FACI_CHECK = function(a, b, fracs)
 		local t1 = nx and nx.t or D.END
 		local issues, seen = {}, {}
 		local function add(x) if not seen[x] then seen[x] = true; table.insert(issues, x) end end
-		for _, fr in fracs or {0.15, 0.85} do
-			D.apply(t0 + (t1 - t0) * fr)
+		for _, x in instants(s.cam, t1 - t0, fracs) do
+			D.apply(t0 + x)
 			local vp = cam.ViewportSize
 			-- demi-largeur du cadre 9:16 dans le viewport : bande centrale droite, ou couchée si la caméra est tournée de 90°
 			local half = D.ROTATE and vp.Y * 8 / 9 or vp.Y * 9 / 32
@@ -165,4 +236,4 @@ _G.FACI_CHECK = function(a, b, fracs)
 	end
 	return #res == 0 and "propre" or table.concat(res, "\n")
 end
-return "controle_plans chargé : _G.FACI_PREP(), _G.FACI_CHECK(premier, dernier), _G.FACI_CLEAN()"
+return "controle_plans chargé : _G.FACI_PREP(), _G.FACI_CHECK(premier, dernier), _G.FACI_CAMERA(), _G.FACI_CLEAN()"

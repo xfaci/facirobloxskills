@@ -3,6 +3,9 @@
   devis EP              écrit le texte exact de chaque prise (Bruts/Voix/prise-A.txt) et compte les caractères
   importer EP A SOURCE  range la prise générée (lien full_res_url du MCP, ou fichier) dans Bruts/Voix/prise-A.mp3
   monter EP             retrouve chaque mot avec Whisper, coupe, traite et exporte voice.wav, timing.json, Timing.lua
+                        et Lips.lua (les bouches calées sur la voix)
+  hauteur EP            mesure la hauteur de chaque réplique sur la voix montée, rôle par rôle, et signale celles
+                        qui s’écartent de leur rôle : la voix d’un personnage doit rester la même d’un bout à l’autre
 
 La génération se fait dans Claude, avec l’outil creative_generate_speech du MCP ElevenLabs.
 Aucune clé API n’est utilisée ici.
@@ -12,6 +15,7 @@ import datetime
 import difflib
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -22,6 +26,7 @@ import wave
 from pathlib import Path
 
 import banniere
+import levres
 
 ADAM = "pNInz6obpgDQGcFmaJgB"
 MODEL = "eleven_v4"
@@ -236,6 +241,7 @@ def mount(ep):
         marques[lettre], sources[lettre] = temps, mp3
     curseurs = dict.fromkeys(groupes, 0)
     total, sortie, n = 0, [], len(lines)
+    paroles = []  # ce qui est vraiment prononcé, pour les bouches (Lips.lua)
     lp = lambda freq: ",".join([f"lowpass=f={freq}:p=2"] * 4)
     with tempfile.TemporaryDirectory(dir=folder) as temp:
         tmp = Path(temp)
@@ -283,6 +289,11 @@ def mount(ep):
                     raise ValueError(f"Timing tronqué à L{i}. Vérifier le brut et sa fin acoustique.")
                 sortie.append({"line": i, "who": line.get("who", "Adam"), "start": words[0]["start"],
                                "end": words[-1]["end"], "words": words})
+                if line.get("bouche", True):
+                    dits = [{"word": mot, "start": w["start"], "end": w["end"]}
+                            for mot, w in zip(line["text"].split(), words)]
+                    paroles.append({"who": line.get("who", "Adam"), "text": line["text"], "start": words[0]["start"],
+                                    "end": words[-1]["end"], "words": dits})
                 pad = round(pause * SR)
                 track.writeframes(raw)
                 track.writeframes(b"\0\0" * pad)
@@ -293,10 +304,86 @@ def mount(ep):
                 for l in sortie]
         (tmp / "Timing.lua").write_text("return {duration = " + str(duration) + ", lines = {\n" + "\n".join(rows)
                                         + "\n}}\n", encoding="utf-8")
+        parlees, formes = levres.ecrire(paroles, tmp / "voice.wav", tmp / "Lips.lua")
         for name in ("voice.wav", "timing.json"):
             (tmp / name).replace(folder / name)
         (tmp / "Timing.lua").replace(ep / "Studio/Timing.lua")
+        (tmp / "Lips.lua").replace(ep / "Studio/Lips.lua")
     print(f"Voix montée : Audio/voice.wav · {duration:.2f} s · {n} lignes · Studio/Timing.lua à jour.")
+    print(f"Bouches : Studio/Lips.lua · {parlees} lignes parlées · {formes} formes.")
+
+
+# ---------- Voix constante ----------
+
+def f0(x, sr):
+    """Hauteur des images voisées d’un morceau de voix (autocorrélation normalisée, 70 à 700 Hz), en Hz."""
+    import numpy as np
+    n, pas = sr * 40 // 1000, sr // 100
+    lo, hi = sr // 700, sr // 70
+    res = []
+    if len(x) < n + hi:
+        return res
+    plancher = np.percentile(np.abs(x), 98) * 0.06
+    for i in range(0, len(x) - n - hi, pas):
+        a = x[i:i + n + hi].astype(np.float64)
+        w = a[:n]
+        if np.sqrt((w ** 2).mean()) < plancher:
+            continue
+        cumul = np.cumsum(np.r_[0, a ** 2])
+        r = np.correlate(a, w, "valid")[lo:hi] / np.sqrt((w ** 2).sum() * (cumul[n + lo:n + hi] - cumul[lo:hi]) + 1e-9)
+        k = int(r.argmax())
+        if r[k] < 0.75:
+            continue
+        g = int(np.where(r > 0.9 * r[k])[0][0])   # le premier pic fort : pas l’octave en dessous
+        while g + 1 < len(r) and r[g + 1] > r[g]:
+            g += 1
+        res.append(sr / (lo + g))
+    return res
+
+
+def hauteur(ep, marge=2.5):
+    """Chaque réplique comparée à la hauteur médiane de son rôle, sur Audio/voice.wav. Renvoie les lignes qui s’en écartent."""
+    try:
+        import numpy as np
+    except ImportError:
+        raise ValueError("La mesure de hauteur a besoin de numpy : lance-la avec le Python du kit (.venv), comme le montage.")
+    timing, script = read(ep / "Audio/timing.json"), lignes(ep)
+    if len(timing["lines"]) != len(script):
+        raise ValueError("script.json a changé depuis le montage de la voix : relance voix.py monter.")
+    sr = 16000
+    x = np.frombuffer(subprocess.check_output(["ffmpeg", "-nostdin", "-v", "error", "-i", str(ep / "Audio/voice.wav"),
+                                               "-ac", "1", "-ar", str(sr), "-f", "f32le", "-"]), np.float32)
+    roles, n = {}, len(script)
+    for i, (line, t) in enumerate(zip(script, timing["lines"]), 1):
+        notes = f0(x[int(t["start"] * sr):int(t["end"] * sr)], sr)
+        voulu = float(line.get("pitch", 5 if i == n else 0))   # le décalage demandé dans le script ne compte pas comme un écart
+        hz = float(np.median(notes)) if len(notes) >= 3 else None
+        roles.setdefault(line.get("who", "Adam"), []).append((i, hz, voulu))
+    fr = lambda v: f"{v:+.1f}".replace(".", ",")
+    ecarts = []
+    for who, items in roles.items():
+        mesures = [12 * math.log2(hz) - voulu for _, hz, voulu in items if hz]
+        if not mesures:
+            print(f"{who} · {len(items)} répliques · trop courtes pour être mesurées")
+            continue
+        mediane = sorted(mesures)[len(mesures) // 2]
+        print(f"{who} · {len(items)} répliques · médiane {2 ** (mediane / 12):.0f} Hz")
+        for i, hz, voulu in items:
+            if not hz:
+                print(f"  L{i:<3} trop courte pour être mesurée")
+                continue
+            d = 12 * math.log2(hz) - voulu - mediane
+            loin = abs(d) > marge
+            if loin:
+                ecarts.append(i)
+            print(f"  L{i:<3} {hz:4.0f} Hz  {fr(d)} demi-ton" + (f"  (dont {fr(voulu)} demandé)" if voulu else "") + ("   ← à réécouter" if loin else ""))
+    if ecarts:
+        print(f"{len(ecarts)} réplique(s) à plus de {str(marge).replace('.', ',')} demi-tons de leur rôle : " + ", ".join(f"L{i}" for i in ecarts) + ".")
+        print("Écoute-les. Si la voix a changé, cherche une autre lecture dans la prise ou refais ces lignes dans une nouvelle "
+              "lettre de prise (devis d’abord). Ne ramène jamais une réplique à la bonne hauteur par logiciel : c’est ce qui donne une voix de robot.")
+    else:
+        print(f"Chaque réplique reste à moins de {str(marge).replace('.', ',')} demi-tons de son rôle.")
+    return ecarts
 
 
 if __name__ == "__main__":
@@ -304,6 +391,9 @@ if __name__ == "__main__":
     cmds = parser.add_subparsers(dest="action", required=True)
     for nom in ("devis", "monter"):
         cmds.add_parser(nom).add_argument("episode", type=Path)
+    haut = cmds.add_parser("hauteur", help="mesurer la hauteur de chaque réplique, rôle par rôle")
+    haut.add_argument("episode", type=Path)
+    haut.add_argument("--marge", type=float, default=2.5, help="écart toléré en demi-tons, 2,5 par défaut")
     imp = cmds.add_parser("importer", help="ranger une prise générée par le MCP")
     imp.add_argument("episode", type=Path)
     imp.add_argument("prise", help="lettre de la prise (A, B…)")
@@ -316,6 +406,8 @@ if __name__ == "__main__":
     try:
         if args.action == "importer":
             importer(args.episode, args.prise, args.source, args.flux, args.generation)
+        elif args.action == "hauteur":
+            hauteur(args.episode, args.marge)
         else:
             {"devis": devis, "monter": mount}[args.action](args.episode)
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:

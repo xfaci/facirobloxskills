@@ -1,6 +1,7 @@
 """Contrôle hors ligne sur des mires temporaires. Aucun compte de production requis."""
 import base64
 import io
+import re
 import subprocess
 import sys
 import tempfile
@@ -11,8 +12,12 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "outils"))
+import habillage
+import place
+import planche
 import projet
 import rendu
+import son
 import voix
 
 
@@ -41,6 +46,19 @@ def technical_voice(ep):
     timeline = voix.read(ep / "Audio/timing.json")
     assert [line["words"][0]["text"] for line in timeline["lines"]] == ["Check", "Frame"]
     assert timeline["lines"][0]["end"] < timeline["lines"][1]["start"]
+    lips = re.findall(r'^\t\{([\d.]+), ([\d.]+), "([^"]*)", \{(.*)\}\},', (ep / "Studio/Lips.lua").read_text(encoding="utf-8"), re.M)
+    assert len(lips) == 2, "une ligne de bouches par ligne prononcée"
+    for debut, fin, _, formes in lips:  # des formes connues, dans l’ordre, à l’intérieur de la ligne
+        temps = [float(t) for t in re.findall(r'([\d.]+), "', formes)]
+        assert set(re.findall(r'"(\w+)"', formes)) <= {"closed", "small", "mid", "wide", "round", "teeth"}
+        assert temps and temps == sorted(temps) and float(debut) <= temps[0] + 0.05 and temps[-1] <= float(fin)
+    script["lines"][0]["bouche"] = False  # une pensée : personne ne bouge les lèvres
+    voix.dump(ep / "script.json", script)
+    voix.mount(ep)
+    assert (ep / "Studio/Lips.lua").read_text(encoding="utf-8").count('\t{') == 1
+    del script["lines"][0]["bouche"]
+    voix.dump(ep / "script.json", script)
+    voix.mount(ep)
     script["lines"][1]["text"] = "Frames"  # texte changé après l’enregistrement
     voix.dump(ep / "script.json", script)
     try:
@@ -70,6 +88,36 @@ def check(directory):
         name = mod.findtext("string[@name='Name']")
         assert mod.findtext("ProtectedString") == (ROOT / "moteur" / (name + ".lua")).read_text(encoding="utf-8")
 
+    # Mise à jour du moteur d’une place déjà décorée : moteur remplacé, module manquant ajouté, réglages et décors gardés, copie de l’ancienne.
+    serie = ep.parent / "Studio/Serie.rbxlx"
+    assert place.update_place(serie) == ([], [], None), "une place neuve est déjà à jour"
+    root = tree.getroot()
+    cinema = next(f for f in root.iter("Item") if f.get("class") == "Folder" and f.findtext("Properties/string[@name='Name']") == "Cinematic")
+    for mod in list(cinema.findall("Item[@class='ModuleScript']")):
+        name = mod.findtext("Properties/string[@name='Name']")
+        if name == "Director":
+            mod.find("Properties/ProtectedString").text = "return {} -- ancien moteur"
+        elif name == "Config":
+            mod.find("Properties/ProtectedString").text = "return {sets = {mine = {clock = 3}}}"
+        elif name == "Talk":
+            cinema.remove(mod)
+    decor = ET.SubElement(root.find("Item[@class='Workspace']"), "Item", {"class": "Part"})
+    ET.SubElement(ET.SubElement(decor, "Properties"), "string", name="Name").text = "MonDecor"
+    tree.write(serie, encoding="utf-8", xml_declaration=True)
+    remplaces, ajoutes, sauvegarde = place.update_place(serie)
+    assert remplaces == ["Director"] and ajoutes == ["Talk"] and sauvegarde.is_file() and "ancien moteur" in sauvegarde.read_text(encoding="utf-8")
+    apres = {m.findtext("string[@name='Name']"): m.findtext("ProtectedString") for m in ET.parse(serie).findall(".//Item[@class='ModuleScript']/Properties")}
+    assert apres["Config"] == "return {sets = {mine = {clock = 3}}}", "les réglages de la série ne bougent pas"
+    assert all(apres[f.stem] == f.read_text(encoding="utf-8") for f in (ROOT / "moteur").glob("*.lua") if f.stem not in place.A_TOI)
+    assert "MonDecor" in serie.read_text(encoding="utf-8") and place.update_place(serie) == ([], [], None)
+    (Path(str(serie) + ".lock")).write_text("", encoding="utf-8")
+    try:
+        place.update_place(serie)
+        raise AssertionError("une place ouverte dans Studio ne se met pas à jour")
+    except ValueError:
+        pass
+    Path(str(serie) + ".lock").unlink()
+
     duration = technical_voice(ep)
     take = ep / "Bruts/Prises/mire.mp4"
     ff("-f", "lavfi", "-i", "color=black:s=320x180:r=30:d=10", "-vf",
@@ -97,7 +145,58 @@ def check(directory):
         raise AssertionError("Une version existante doit être protégée.")
 
 
+    # Planche du rendu : trois images par plan, numérotées.
+    sorties, plans = planche.planche(ep, 1)
+    assert plans == 2 and len(sorties) == 1 and Image.open(sorties[0]).size == (9 * 237, 4 * 419)
+
+    # Mesure du son : sans bruitage, chaque plan est signalé ; un bruitage fort bouche le début du film.
+    assert son.plages([-10, -50, -50, -50, -50, -50, -10, -50], -26, 0.4) == [(0.1, 0.6)]
+    mesure = son.mesurer(ep)
+    assert mesure["plans"] == 2 and mesure["unite"] == "plan" and mesure["bruitages"] == 0 and mesure["sans"] == [1, 2]
+    style = voix.read(ep / "habillage.json")
+    style["audio"].append({"file": "ton.mp3", "gain_db": 0, "at": 0, "duration": duration / 2})
+    voix.dump(ep / "habillage.json", style)
+    plein = son.mesurer(ep)
+    assert plein["bruitages"] == 1 and plein["sans"] == [2] and plein["vide"] <= mesure["vide"]
+    assert not [t for t in plein["trous"] if t[1] <= duration / 2 - 0.2], "le bruitage couvre la première moitié"
+
+    # Sous-titres par groupes : deux à quatre mots avec leur ponctuation, jamais à cheval sur une phrase, puis un rendu entier.
+    mots = [(w, k * 0.3, k * 0.3 + 0.25) for k, w in enumerate("In this town, nobody ever leaves the bakery. Except on Tuesdays.".split())]
+    groupes = habillage.split_groups(mots)
+    assert [w for g in groupes for w in g] == mots and all(1 <= len(g) <= 4 for g in groupes)
+    assert groupes[0][-1][0] == "town," and any(g[-1][0] == "bakery." for g in groupes)
+    lignes = {"duration": 4, "lines": [{"words": [{"text": w, "start": a, "end": b} for w, a, b in mots]}]}
+    peintre = habillage.Overlays(lignes, {"keywords": ["nobody"], "cards": [], "subtitles": "groups"})
+    assert all(isinstance(quoi, tuple) for quoi, _, _ in peintre.words) and peintre.caption(peintre.words[0][0]).width <= 1080
+    try:
+        habillage.Overlays(lignes, {"keywords": [], "cards": [], "subtitles": "phrases"})
+        raise AssertionError("un mode de sous-titres inconnu doit être refusé")
+    except ValueError:
+        pass
+    style["subtitles"] = "groups"
+    voix.dump(ep / "habillage.json", style)
+    rendu.render(ep, 2)
+    assert (ep / "Rendus/v02/film.mp4").is_file()
+    voix_constante(directory / "hauteur")
+
+
+def voix_constante(ep):
+    """Quatre répliques d’un même rôle, la troisième dite bien plus haut : elle seule est signalée. Le +5 voulu de la dernière ne compte pas."""
+    try:
+        import numpy  # noqa: F401
+    except ImportError:
+        return  # la mesure de hauteur demande l’environnement de la voix (numpy)
+    (ep / "Audio").mkdir(parents=True)
+    voix.dump(ep / "script.json", {"lines": [{"text": "One"}, {"text": "Two"}, {"text": "Three"}, {"text": "Four"}]})
+    notes = (200, 205, 275, 200 * 2 ** (5 / 12))
+    entrees = [x for hz in notes for x in ("-f", "lavfi", "-i", f"sine=frequency={hz}:duration=0.8")]
+    ff(*entrees, "-filter_complex", "".join(f"[{k}:a]" for k in range(4)) + "concat=n=4:v=0:a=1", "-ar", "48000", ep / "Audio/voice.wav")
+    voix.dump(ep / "Audio/timing.json", {"duration": 3.2, "lines": [
+        {"line": k + 1, "who": "Adam", "start": k * 0.8 + 0.05, "end": k * 0.8 + 0.75,
+         "words": [{"text": "x", "start": k * 0.8 + 0.05, "end": k * 0.8 + 0.75}]} for k in range(4)]})
+    assert voix.hauteur(ep) == [3], "seule la réplique dite plus haut est signalée"
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as temp:
         check(Path(temp))
-    print("Vault, sources Studio, traitement voix, titres, sous-titres, encodage et versions vérifiés.")
+    print("Vault, sources Studio, traitement voix, hauteur des répliques, titres, sous-titres par mots et par groupes, mesure du son, encodage, planche et versions vérifiés.")

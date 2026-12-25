@@ -4,7 +4,8 @@
 -- Common fields: delay (seconds after the shot starts), dur (seconds; omitted = whole shot, or the effect's own life),
 -- a place = actor (+ part = "Head" | "Right Arm"..., px/py/pz in part space, dx/dy/dz in world) or at = {x, y, z}.
 -- Kinds: aura, halo, ring, shockwave, burst, glint, eyes, orb, beam, bolt, teleport, spot, speedlines, fall, glyphs,
--- gloom, dust, levitate, shake, punch, tint. Details: guides/Effets.md.
+-- gloom, dust, levitate, shake, punch, tint. More kinds in PackPlusVFX (flame, smoke, explode, firework, circle, shield...) and in the
+-- packs of a series (ModuleScripts named Pack...VFX next to the Director). Details: guides/Effets.md.
 local VFX = {}
 local Lighting = game:GetService("Lighting")
 local TAU = math.pi * 2
@@ -436,6 +437,10 @@ end
 
 -- ===== frame
 local LIFE = {shockwave = 0.6, burst = 0.3, glint = 0.4, teleport = 0.4, dust = 0.7, shake = 0.4, punch = 0.3, tint = 0.25}
+-- a series' own effects live in a module named Pack<Name>VFX next to this one (see guides/Effets.md):
+-- return function(D) local VFX = require(script.Parent.VFX); local a = VFX.api; VFX.FX.mine = function(e, x, c, d) ... end; VFX.LIFE.mine = 0.8 end
+VFX.api = {put = put, take = take, light = light, where = where, ring = ring, C = C, H = H, V = V, clamp01 = clamp01, easeOut = easeOut, lerp = lerp, MAKE = MAKE, base = base, HIDE = HIDE, NEON = NEON, SMOOTH = SMOOTH}
+VFX.LIFE = LIFE
 local function ensure()
 	if folder and folder.Parent then return end
 	folder = Instance.new("Folder"); folder.Name = "VFX"; folder.Parent = workspace:FindFirstChild("FaciCinematicStage") or workspace

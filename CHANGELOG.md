@@ -2,6 +2,31 @@
 
 Chaque section devient les notes de sa release GitHub, publiée automatiquement quand on pose le tag `vX.Y.Z`. Garder les nouveautés en tête : le contrôle « Kit à jour » des amis les lit en premier. Remplacer « à publier » par la date avant de poser le tag.
 
+## 1.5.0 — 25 décembre 2026 — visages qui parlent, lumières, effets, caméra dynamique et son sans trou
+
+### Nouveautés
+
+- **Les personnages parlent et clignent des yeux** : la bouche suit la vraie voix, mot par mot, et les yeux clignent tout seuls. Le montage de la voix prépare tout. Une pensée ou une voix hors champ se coupe d’un mot (`"bouche": false`).
+- **Changement d’expression net** : un visage qui change en plein plan ne passe plus par une seconde de gros pixels et de chemise floue.
+- **Lumière de cinéma** : chaque lieu peut porter une lumière principale et une contre-lumière colorée, que le moteur pose tout seul sur le personnage filmé, plan après plan. Trois ambiances d’extérieur plus riches (plein jour, fin d’après-midi, nuit), avec soleil orientable, rayons et ombres douces.
+- **Lampes et fenêtres selon le moment** : les lampadaires et les fenêtres s’allument avec l’ambiance du lieu, et une lampe réglée dans un plan ne déborde plus sur les suivants.
+- **31 nouveaux effets, 52 en tout** : flamme, fumée, vapeur, souffle froid, explosion, feu d’artifice, lanternes, étoile filante, rayons de lumière, éclaboussure, givre, fantôme, indice, cercle magique, coup d’épée, bouclier, disparition, entrée qui scintille, brume d’une pièce, foudre, lumière de soin, et un coup de pinceau pour passer d’un plan à l’autre… Une série peut aussi ranger ses propres effets dans un pack.
+- **Des plans plus dynamiques** : la caméra avance, recule, tourne autour d’un personnage, le suit dans sa course, penche ou passe d’un visage à l’autre par un filé. L’effet vertige garde le personnage à sa taille pendant que le décor s’étire.
+- **Un rythme à tenir** : Claude choisit le mouvement de chaque plan d’après ce qu’il raconte. Au moins deux plans sur trois bougent, et jamais plus de deux plans fixes d’affilée.
+- **Plans figés signalés** : un nouveau contrôle mesure ce qui bouge vraiment à l’image, les cadrages répétés et les réglages sans effet.
+- **Des scripts qu’on suit du premier coup** : l’idée dans la première ligne, un narrateur qui fait le pont entre les scènes, trois voix au plus, des phrases entières, et une dernière réplique qu’on retient. Pour un compte rémunéré, la durée visée passe à 62–68 s.
+- **Un son sans trou** : musique sur presque tout le film, fond d’ambiance, deux à trois bruitages par plan. Le nouvel outil `outils/son.py` mesure les passages vides et les plans sans bruitage avant le rendu.
+- **La même voix pour chaque rôle** : une indication de jeu et une prise par rôle, aucune correction par logiciel (c’est elle qui donne une voix de robot). `outils/voix.py hauteur` montre les répliques qui s’écartent.
+- **Sous-titres par groupes** : `"subtitles": "groups"` dans `habillage.json` affiche deux à quatre mots à la fois, avec la ponctuation, au lieu d’un mot à la fois.
+- **Planche du rendu** : `outils/planche.py` tire trois images par plan du film monté. Claude les regarde toutes avant de t’envoyer le MP4, pour attraper un corps traversé ou une caméra bouchée.
+- **Étape publication** : une fiche pour le titre, la description et les crédits (AltiWyre, ElevenLabs, musiques, univers). Tu publies toujours toi-même.
+- **Une licence** : le kit s’utilise et se modifie librement pour créer, tes vidéos sont à toi, et il ne se revend pas sans accord (`LICENSE.md`).
+- **Mise à jour d’une place en une commande** : `outils/place.py --maj` met le moteur à jour dans une place déjà décorée, sans toucher au casting, aux décors ni aux réglages, et garde une copie de l’ancienne.
+
+### Mettre à jour depuis la 1.4
+
+Si tu as cloné le dépôt, `git pull`. Sinon, extrais le nouveau ZIP dans un nouveau dossier et copie ton dossier `Mon studio` dedans. **Le moteur Studio change.** Pour une place déjà créée : ferme Studio, puis lance `.venv/bin/python outils/place.py --maj "Mon studio/Series/<serie>/Studio/Serie.rbxlx"` (sur Windows, `.venv\Scripts\python.exe`). Tes plans gardent le même cadre et les mêmes réglages de lumière. Une seule différence : une lampe allumée ou éteinte dans un plan ne vaut plus que pour ce plan. Si un ancien épisode comptait sur une lampe restée dans cet état, redonne `lights` dans les plans concernés ou dans le réglage du lieu. Pour les bouches, remonte la voix de l’épisode en cours (`outils/voix.py monter`, sans nouvelle génération) et recopie `Lips.lua` dans Studio. Les sous-titres restent mot à mot tant que `habillage.json` ne dit pas `"subtitles": "groups"`.
+
 ## 1.4.0 — 14 décembre 2026 — étape finition : lumières, détails et effets
 
 ### Nouveautés

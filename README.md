@@ -4,7 +4,7 @@
   █████╗  ███████║██║     ██║    « In this town, … »
   ██╔══╝  ██╔══██║██║     ██║    ton univers, ta règle, ton twist
   ██║     ██║  ██║╚██████╗██║    Adam · Roblox Studio · MP4 9:16
-  ╚═╝     ╚═╝  ╚═╝ ╚═════╝╚═╝    FACI ROBLOX SKILL · v1.4.0
+  ╚═╝     ╚═╝  ╚═╝ ╚═════╝╚═╝    FACI ROBLOX SKILL · v1.5.0
 
   UNIVERS ━━▶ SCRIPT ━━▶ VOIX ━━▶ STUDIO ━━▶ HABILLAGE ━━▶ MP4
 ```
@@ -44,7 +44,7 @@ Le lanceur vérifie tout ton poste : la version du kit face à la dernière rele
 ━━ POSTE ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   ✔  Python 3.10+         Python 3.12.8
   ✔  Claude Code + skill  2.1.30 (Claude Code) · terminal
-  ✔  Kit à jour           v1.4.0, la dernière version publiée
+  ✔  Kit à jour           v1.5.0, la dernière version publiée
   ✔  FFmpeg + FFprobe     ffmpeg version 7.1
   ✔  Pillow + Montserrat  Environnement .venv du kit
   ✔  Whisper (minutage)   faster-whisper et son modèle présents
@@ -69,7 +69,7 @@ Dans Claude, ouvert dans le dossier du kit :
 
 > /facirobloxskills Je veux un In this town dans Hollow Knight. Propose-moi trois pitchs.
 
-Le kit comprend le moteur R6, **25 expressions du facepack AltiWyre**, **21 effets** (aura, éclair, téléportation, neige, pétales…), la voix **Adam**, les **title cards** animées et les sous-titres mot à mot en **Montserrat ExtraBold**. L’export est un MP4 **1080 × 1920, 30 images/s**.
+Le kit comprend le moteur R6, **25 expressions du facepack AltiWyre**, des **bouches qui suivent la voix** et des yeux qui clignent, **52 effets** (aura, éclair, flamme, explosion, feu d’artifice, neige, pétales, foudre, soin, coup de pinceau entre deux plans…), une **lumière de personnage** posée à chaque plan, une **caméra dynamique** (avancée, orbite, suivi, filé, vertige…), la voix **Adam**, les **title cards** animées et les sous-titres en **Montserrat ExtraBold**, mot à mot ou par groupes de deux à quatre mots. L’export est un MP4 **1080 × 1920, 30 images/s**.
 
 ## Les commandes
 
@@ -82,9 +82,13 @@ Claude les lance pour toi. Tu peux aussi les taper depuis le dossier du kit. Sur
 | `.venv/bin/python outils/voix.py devis <episode>` | Prépare le texte exact de chaque prise et compte ses caractères. |
 | `.venv/bin/python outils/voix.py importer <episode> A <lien>` | Range la prise générée par le MCP ElevenLabs. |
 | `.venv/bin/python outils/voix.py monter <episode>` | Retrouve chaque mot avec Whisper, monte la voix et écrit le minutage pour Studio. |
+| `.venv/bin/python outils/voix.py hauteur <episode>` | Vérifie que la voix de chaque rôle reste la même d’une réplique à l’autre. |
+| `.venv/bin/python outils/son.py <episode>` | Mesure le son avant le rendu : part du film sous musique, trous, plans sans bruitage. |
 | `.venv/bin/python outils/rendu.py <episode> 1` | Rend `Rendus/v01/film.mp4`. Avec 2, 3… pour les versions suivantes. |
+| `.venv/bin/python outils/planche.py <episode> 1` | Tire la planche du rendu : trois images par plan, à regarder avant d’envoyer le film. |
+| `.venv/bin/python outils/place.py --maj <place.rbxlx>` | Met à jour le moteur d’une place déjà créée (Studio fermé), sans toucher au casting, aux décors ni aux réglages. |
 | `outils/studio/audit_decor.luau` | Dans Studio, par Claude : audite un décor (détails, matières, lampes, écritures), avant et après la finition. |
-| `outils/studio/controle_plans.luau` | Dans Studio, par Claude : signale les têtes hors cadre, visages cachés et corps qui traversent le décor, et joue un plan ou un effet pour te le montrer. |
+| `outils/studio/controle_plans.luau` | Dans Studio, par Claude : signale les têtes hors cadre, visages cachés, corps qui traversent le décor et plans figés, et joue un plan ou un effet pour te le montrer. |
 
 Chaque commande affiche son étape dans la chaîne de production :
 
@@ -100,7 +104,8 @@ Chaque commande affiche son étape dans la chaîne de production :
 | Installer un outil ou réparer une connexion | [Installation guidée, Windows et Mac](guides/Installation.md) |
 | Transformer un univers en short | [Écriture et rythme](guides/Histoires.md) |
 | Construire ton casting, le décor et les plans | [Le moteur Roblox Studio](guides/Studio.md) |
-| Ajouter un effet à un plan | [Les 21 effets et leurs réglages](guides/Effets.md) |
+| Rendre un plan plus dynamique | [Les mouvements de caméra](guides/Camera.md) |
+| Ajouter un effet à un plan | [Les 52 effets et leurs réglages](guides/Effets.md) |
 | Produire la voix, les cartes, le son et le MP4 | [Production et formats des fichiers](guides/Production.md) |
 | Voir les consignes que suit Claude | [Le skill facirobloxskills](.claude/skills/facirobloxskills/SKILL.md) et [ses fiches par étape](.claude/skills/facirobloxskills/fiches/) |
 | Adapter les outils | [Moteur](moteur/) · [Outils](outils/) · [Modèles du coffre](modeles/) · [Journal des versions](CHANGELOG.md) |
@@ -109,12 +114,16 @@ Chaque commande affiche son étape dans la chaîne de production :
 
 **Une nouvelle version ?** Le lanceur te le dit au démarrage, et Claude te guide pour la mise à jour.
 
-**Tu as déjà la v1 ?** Extrais le nouveau ZIP dans un autre dossier. Ferme Obsidian, copie ton dossier `Mon studio` dans le nouveau kit, puis ouvre cette copie comme coffre. Si tu as cloné le dépôt, un `git pull` suffit. Pour une place déjà décorée, demande à Claude de mettre à jour uniquement les expressions du casting avec [la procédure Studio](guides/Studio.md#visages-altiwyre).
+**Tu as déjà la v1 ?** Extrais le nouveau ZIP dans un autre dossier. Ferme Obsidian, copie ton dossier `Mon studio` dans le nouveau kit, puis ouvre cette copie comme coffre. Si tu as cloné le dépôt, un `git pull` suffit. Pour une place déjà décorée, ferme Studio et lance `.venv/bin/python outils/place.py --maj "<chemin>/Serie.rbxlx"` : le moteur est mis à jour, ton casting, tes décors et tes réglages ne bougent pas, et l’ancienne place est gardée à côté.
 
 ## Vérifier le kit lui-même
 
-`tests/controle.py` crée un coffre temporaire, chiffre, importe et monte des prises de test, monte deux plans et vérifie les cartes dans l’image du MP4. `tests/verification.py` contrôle le bilan du poste avec un faux `claude`. `tests/lancement.py` lance le vrai lanceur. Tous fonctionnent hors ligne et tournent sur macOS et Windows dans l’onglet **Actions** du dépôt. `tests/depot.py` vérifie les liens de la documentation, le guide des effets, la version et le journal des versions, et `selene` relit les scripts Luau. Ces contrôles tournent sur chaque pull request.
+`tests/controle.py` crée un coffre temporaire, chiffre, importe et monte des prises de test, monte deux plans, vérifie les cartes dans l’image du MP4, puis essaie la mesure du son, la planche du rendu, les sous-titres par groupes et le contrôle de hauteur. `tests/verification.py` contrôle le bilan du poste avec un faux `claude`. `tests/lancement.py` lance le vrai lanceur. Tous fonctionnent hors ligne et tournent sur macOS et Windows dans l’onglet **Actions** du dépôt. `tests/depot.py` vérifie les liens de la documentation, les guides des effets et de la caméra, la version et le journal des versions, et `selene` relit les scripts Luau. Ces contrôles tournent sur chaque pull request.
 
 **Publier une version.** Mets la version dans `outils/banniere.py` et la bannière du README, date sa section dans [CHANGELOG.md](CHANGELOG.md) (nouveautés en tête), fusionne dans `main`, puis pose le tag : `git tag v1.3.0 && git push origin v1.3.0`. Le flux **Publier une version** vérifie la version, construit le ZIP avec `git archive` et crée la release. Le contrôle « Kit à jour » des amis la voit aussitôt.
 
-Montserrat est livrée avec sa [licence OFL](assets/OFL.txt). Le facepack est celui d’[AltiWyre](https://create.roblox.com/store/asset/6557969904/AltiWyres-Face-Pack) : demande à son auteur avant toute monétisation.
+## Licence et crédits
+
+Le kit est sous [sa propre licence](LICENSE.md) : tu l’utilises et tu le modifies librement pour créer, et **les vidéos que tu fabriques avec sont à toi**, monétisation comprise. Il ne se revend pas et ne se redistribue pas sans accord.
+
+Montserrat est livrée avec sa [licence OFL](assets/OFL.txt). Le facepack est celui d’[AltiWyre](https://create.roblox.com/store/asset/6557969904/AltiWyres-Face-Pack) : crédite-le, et demande à son auteur avant toute monétisation. Les univers, les personnages et les musiques que tu adaptes restent à leurs ayants droit : [la fiche publication](.claude/skills/facirobloxskills/fiches/publier.md) liste les crédits à mettre sous chaque vidéo.

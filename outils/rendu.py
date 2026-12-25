@@ -87,10 +87,11 @@ def music_envelope(timing, path):
         file.writeframes(values.tobytes())
 
 
-def audio(ep, timing, style, output):
+def premix(ep, timing, style, raw, voix=True):
+    """La voix, les musiques (baissées sous les mots) et les bruitages, avant la mise au niveau. voix=False : l’accompagnement seul."""
     duration = timing["duration"]
     inputs = ["-i",ep / "Audio/voice.wav"]
-    filters = ["[0:a]aresample=48000,aformat=channel_layouts=stereo[a0]"]
+    filters = ["[0:a]aresample=48000,aformat=channel_layouts=stereo" + ("" if voix else ",volume=0") + "[a0]"]
     music = [i for i, obj in enumerate(style["audio"], 1) if obj.get("type") == "music"]
     for i,obj in enumerate(style["audio"],1):
         start = anchor(obj, timing) + obj.get("offset",0)
@@ -111,15 +112,19 @@ def audio(ep, timing, style, output):
                        f"aformat=channel_layouts=stereo,volume={obj.get('gain_db', -14 if i in music else 0)}dB{fades},adelay={delay}|{delay}[{'bed' if i in music else 'a'}{i}]")
     count = 1+len(style["audio"])
     if music:
-        envelope = output.with_name("enveloppe.wav")
+        envelope = raw.with_name("enveloppe.wav")
         music_envelope(timing, envelope)
         inputs.extend(["-i", envelope])
         channels = "".join(f"[env{i}]" for i in music)
         filters.append(f"[{count}:a]aresample=48000,pan=stereo|c0=c0|c1=c0,asplit={len(music)}{channels}")
         filters.extend(f"[bed{i}][env{i}]amultiply[a{i}]" for i in music)
     mix = "".join(f"[a{i}]" for i in range(count)) + f"amix=inputs={count}:normalize=0:duration=first"
-    raw = output.with_name("premix.wav")
     ff([*inputs,"-filter_complex",";".join(filters+[mix+"[m]"]),"-map","[m]","-ar","48000",raw])
+
+
+def audio(ep, timing, style, output):
+    raw = output.with_name("premix.wav")
+    premix(ep, timing, style, raw)
     norm = "loudnorm=I=-14:TP=-1.5:LRA=11"
     measure = subprocess.run(["ffmpeg","-hide_banner","-i",str(raw),"-af",norm+":print_format=json","-f","null","-"],
                              check=True, capture_output=True,text=True)
