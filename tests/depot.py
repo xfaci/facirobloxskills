@@ -1,4 +1,4 @@
-"""Contrôles du dépôt, sans réseau : liens de la documentation, guide des effets, version, journal des versions."""
+"""Contrôles du dépôt, sans réseau : liens de la documentation, guides des effets et de la caméra, version, journal des versions."""
 from pathlib import Path
 import re
 import sys
@@ -50,8 +50,35 @@ assert titre.startswith(f"facirobloxskills {v} — ") and texte.startswith("### 
 assert f"facirobloxskills-v{v}.zip" in texte and "## Installer" in texte
 
 # 4. Le guide des effets décrit exactement les effets du moteur.
-moteur = set(re.findall(r"^FX\.(\w+) = function", (ROOT / "moteur/VFX.lua").read_text(encoding="utf-8"), re.M))
+sources = [ROOT / "moteur/VFX.lua", *sorted((ROOT / "moteur").glob("Pack*VFX.lua"))]  # le module de base et les packs chargés par le Director
+trouves = [k for f in sources for k in re.findall(r"^\s*FX\.(\w+) = function", f.read_text(encoding="utf-8"), re.M)]
+moteur = set(trouves)
+assert len(trouves) == len(moteur), f"Effet défini deux fois : {sorted(k for k in moteur if trouves.count(k) > 1)}"
 guide = set(re.findall(r"^## ([a-z]+)$", (ROOT / "guides/Effets.md").read_text(encoding="utf-8"), re.M))
 assert moteur and moteur == guide, f"Effets sans guide : {moteur - guide} · dans le guide seulement : {guide - moteur}"
+annonce = re.search(r"\*\*(\d+) effets\*\*", (ROOT / "guides/Effets.md").read_text(encoding="utf-8"))
+assert annonce and int(annonce.group(1)) == len(moteur), f"Le guide annonce {annonce and annonce.group(1)} effets, le moteur en a {len(moteur)}"
+for fichier in ("README.md", ".claude/skills/facirobloxskills/fiches/finition.md"):
+    assert f"{len(moteur)} effets" in (ROOT / fichier).read_text(encoding="utf-8"), f"{fichier} : le nombre d’effets n’est pas {len(moteur)}"
 
-print(f"Liens de la documentation, guide des {len(moteur)} effets, version {v} et notes de release vérifiés.")
+# 4 bis. Les bouches : chaque expression qui parle existe dans Faces, et ses dessins sont dans Mouths.
+faces = set(re.findall(r"^\s*(\w+) = \"rbxassetid", (ROOT / "moteur/Faces.lua").read_text(encoding="utf-8"), re.M))
+bouches = (ROOT / "moteur/Mouths.lua").read_text(encoding="utf-8")
+parlent = dict(re.findall(r'^\t\t(\w+) = \{mood = "(\w+)"', bouches, re.M))
+dessins = set(re.findall(r'^\t\t(\w+) = \{\d+, \d+, "', bouches, re.M))
+assert faces and parlent and set(parlent) <= faces, f"Bouches sans expression dans Faces : {set(parlent) - faces}"
+for humeur in set(parlent.values()):
+    manque = {f"{humeur}_{forme}" for forme in ("closed", "small", "mid", "wide", "round", "teeth")} - dessins
+    assert not manque, f"Dessins de bouche manquants : {manque}"
+muettes = sorted(faces - set(parlent))
+studio = (ROOT / "guides/Studio.md").read_text(encoding="utf-8")
+assert all(f"`{n}`" in studio for n in muettes) and f"{len(parlent)} des {len(faces)} expressions parlent" in studio, f"guides/Studio.md : expressions muettes à jour ? {muettes}"
+
+# 5. Le guide de la caméra décrit exactement les réglages du moteur.
+champs = re.search(r"D\.CAM_FIELDS = \{(.*?)\}", (ROOT / "moteur/Director.lua").read_text(encoding="utf-8"), re.S).group(1)
+champs = set(re.findall(r"(\w+) = 1", champs))
+lignes = re.search(r"## Les réglages\n(.*?)\n## ", (ROOT / "guides/Camera.md").read_text(encoding="utf-8"), re.S).group(1)
+decrits = {n for ligne in re.findall(r"^\| (`[^|]*) \|", lignes, re.M) for n in re.findall(r"`(\w+)`", ligne)}
+assert champs and champs == decrits, f"Réglages de caméra sans guide : {champs - decrits} · dans le guide seulement : {decrits - champs}"
+
+print(f"Liens de la documentation, {len(champs)} réglages de caméra, guide des {len(moteur)} effets, {len(parlent)} expressions qui parlent, version {v} et notes de release vérifiés.")

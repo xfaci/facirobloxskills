@@ -4,6 +4,8 @@ local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local Timing = require(script.Parent.Timing)
 local Faces = require(script.Parent.Faces)
+local FACE_NAME = {}   -- texture -> name in Faces
+for n, id in Faces do FACE_NAME[id] = n end
 D.Timing = Timing
 D.END = Timing.duration
 
@@ -135,9 +137,17 @@ local function baseJoints(m)
 		j:SetAttribute("BaseC0", j.C0)
 	end
 end
+-- the pictures of Talk out of memory (about 1 MB per actor); they come back when needed
+function D.free()
+	for _, a in A do
+		if a.live then a.live.dec:Destroy(); a.live.img:Destroy() end
+		a.live = nil
+	end
+end
 function D.setup()
 	local back = script.Parent:WaitForChild("Backstage")
 	local existing = workspace:FindFirstChild("FaciCinematicStage")
+	D.free()   -- the mouths painted in memory for the stage being replaced
 	A = {}
 	if back then
 		if existing then existing:Destroy() end
@@ -244,6 +254,36 @@ function D.setup()
 				mouth = stage:FindFirstChild("Mouths") and stage.Mouths:FindFirstChild(m.Name)}
 		end
 	end
+	-- the face lives on an invisible copy of the head, outside the actor: a decal that changes on the Head itself makes Roblox rebuild
+	-- the whole R6 look (face in big pixels, shirt blurred for about a second of take). One decal per expression, the mouths of Talk on top.
+	local plates = stage:FindFirstChild("FacePlates")
+	if not plates then plates = Instance.new("Folder"); plates.Name = "FacePlates"; plates.Parent = stage end
+	for name, a in A do
+		local head, pl = a.m.Head, plates:FindFirstChild(name)
+		if not pl and a.face and head:IsA("BasePart") then
+			pl = head:Clone()
+			for _, c in pl:GetChildren() do if not c:IsA("DataModelMesh") then c:Destroy() end end
+			pl.Name = name; pl.Transparency = 1; pl.Anchored = true; pl.CanCollide = false; pl.CanQuery = false; pl.CanTouch = false; pl.CastShadow = false
+			pl.CFrame = HIDE
+			local mesh = pl:FindFirstChildWhichIsA("DataModelMesh")
+			if mesh then mesh.Scale *= 1.012 end
+			pl.Parent = plates
+			a.face.Parent = pl
+		end
+		if pl and pl:FindFirstChild("face") then
+			local live = pl:FindFirstChild("Live")
+			if live then live:Destroy() end   -- left by a Director that is gone, with its picture
+			a.plate = pl; a.face = pl.face; a.skin = head.Color; a.ex = {}
+			for _, d in pl:GetChildren() do   -- a stage that is reused already has one decal per expression seen
+				if d:IsA("Decal") then
+					if a.ex[d.Texture] then d:Destroy() else a.ex[d.Texture] = d; if d.Transparency == 0 then a.face = d end end
+				end
+			end
+			if a.face.Parent ~= pl then for _, d in a.ex do a.face = d; break end end
+			a.shown = a.face.Texture
+			a.defaultFace = a.defaultFace or a.shown
+		end
+	end
 	pool = {}
 	for _, q in stage.Props:GetChildren() do
 		local kind = q.Name:match("^(.-)%d+$")
@@ -262,6 +302,9 @@ function D.setup()
 	for name, kind in {ColorCorrection = "ColorCorrectionEffect", Bloom = "BloomEffect", Atmosphere = "Atmosphere"} do
 		if not Lighting:FindFirstChild(name) then local fx = Instance.new(kind); fx.Name = name; fx.Parent = Lighting end
 	end
+	if not Lighting:FindFirstChild("SunRays") then   -- dark until a set gives rays = {intensity, spread}
+		local fx = Instance.new("SunRaysEffect"); fx.Name = "SunRays"; fx.Intensity = 0; fx.Parent = Lighting
+	end
 	local pre = {}
 	for _, id in Faces do local d = Instance.new("Decal"); d.Texture = id; table.insert(pre, d) end
 	pcall(function() game:GetService("ContentProvider"):PreloadAsync(pre) end)
@@ -274,6 +317,45 @@ local function rigCF(a, rootCF)
 	local torso = rootCF * mot.root.C0 * mot.root.C1:Inverse()
 	local rarm = torso * mot.rs.C0 * mot.rs.C1:Inverse()
 	return torso, rarm
+end
+-- mouths on the voice and blinks (Talk + Mouths + Lips next to this Director). D.TALK = false switches them off.
+local Talk
+local function talker()
+	if Talk == nil then
+		Talk = false
+		local P = script.Parent
+		local tm, mm, lm = P:FindFirstChild("Talk"), P:FindFirstChild("Mouths"), P:FindFirstChild("Lips")
+		if tm and mm and lm then
+			local ok, r = pcall(function() return require(tm)({data = require(mm), track = require(lm), roles = Config.roles}) end)
+			if ok then Talk = r else warn("Talk: " .. tostring(r)) end
+		end
+	end
+	return D.TALK ~= false and Talk or nil
+end
+-- one picture per actor on top of its face: the mouth of the moment and the shut eyes
+local function livePicture(a)
+	if a.live == nil then
+		a.live = false
+		local ok, img = pcall(function() return game:GetService("AssetService"):CreateEditableImage({Size = Vector2.new(512, 512)}) end)
+		if ok and img then
+			local d = Instance.new("Decal")
+			d.Name = "Live"; d.Face = a.face.Face; d.ZIndex = 5; d.TextureContent = Content.fromObject(img); d.Parent = a.plate
+			a.live = {img = img, dec = d}
+		else warn("Talk: no picture for " .. a.m.Name .. " (" .. tostring(img) .. ")") end
+	end
+	return a.live
+end
+local BLANK = {}
+local function paint(L, r)   -- r = a rect of Talk ({x, y, w, h, pixels}) or nil: nothing on the face
+	if L.rect == r then return end
+	local c = L.rect
+	if c then
+		local n = c[3] * c[4] * 4
+		BLANK[n] = BLANK[n] or buffer.create(n)
+		L.img:WritePixelsBuffer(Vector2.new(c[1], c[2]), Vector2.new(c[3], c[4]), BLANK[n])
+	end
+	if r then L.img:WritePixelsBuffer(Vector2.new(r[1], r[2]), Vector2.new(r[3], r[4]), r[5]) end
+	L.rect = r
 end
 local function placeActor(a, o, lt, dur, t)
 	local s = a.scale
@@ -295,6 +377,7 @@ local function placeActor(a, o, lt, dur, t)
 	local k = o.to and smooth((lt - m0) / math.max(dur - m0, 0.01)) or 0
 	if o.to and o.linear then k = clamp01((lt - m0) / math.max(dur - m0, 0.01)) end
 	local base = v3(o.at); if o.to then base = base:Lerp(v3(o.to), k) end
+	a.move = base - v3(o.at)   -- read by the camera (follow, track)
 	local yawDeg = o.yaw or 0   -- o.yawTo: the body turns from o.yaw to o.yawTo (starts at o.yawAt, lasts o.yawDur)
 	if o.yawTo then yawDeg = lerp(yawDeg, o.yawTo, smooth((lt - (o.yawAt or 0)) / (o.yawDur or 0.4))) end
 	local yaw = math.rad(yawDeg)
@@ -335,7 +418,22 @@ local function placeActor(a, o, lt, dur, t)
 	local f = o.face
 	if o.faces then for _, fa in o.faces do if t >= fa[1] then f = fa[2] end end end
 	local texture = (f and Faces[f]) or a.defaultFace
-	if texture and a.face and a.face.Texture ~= texture then a.face.Texture = texture end
+	if a.plate then
+		a.plate.CFrame = rootCF * m.root.C0 * m.root.C1:Inverse() * m.neck.C0 * m.neck.C1:Inverse()
+		if texture and a.shown ~= texture then
+			if not a.ex[texture] then local d = a.face:Clone(); d.Texture = texture; d.Parent = a.plate; a.ex[texture] = d end
+			-- the others stay drawn at 0.99: a decal brought back from 1 shows its first frames blurred
+			for tx, d in a.ex do d.Transparency = tx == texture and 0 or 0.99 end
+			a.shown = texture
+		end
+		local talk = talker()
+		local shape, shut
+		if talk then shape, shut = talk.look(a.m.Name, FACE_NAME[a.shown], t, lt, dur, o) end
+		if shape or shut then
+			local L = livePicture(a)
+			if L then paint(L, talk.rect(FACE_NAME[a.shown], shape, shut, a.skin)) end
+		elseif a.live then paint(a.live, nil) end
+	elseif texture and a.face and a.face.Texture ~= texture then a.face.Texture = texture end
 	if a.mouth then
 		if o.mouth then
 			local torso = rootCF * m.root.C0 * m.root.C1:Inverse()
@@ -349,33 +447,124 @@ local function placeActor(a, o, lt, dur, t)
 	return rootCF
 end
 
--- ===== camera (handheld drift, vertical FOV)
+-- ===== camera (vertical FOV, handheld drift). Moves: guides/Camera.md. Pure functions of the film time, like the effects.
+D.HANDHELD = 1   -- 0 while the shot checker measures the moves
+local EASE = {smooth = smooth, out = easeOut, linear = clamp01, ["in"] = function(x) return clamp01(x) ^ 3 end}
+D.CAM_FIELDS = {from = 1, look = 1, fov = 1, to = 1, lookTo = 1, fovTo = 1, dolly = 1, orbit = 1, roll = 1, rollTo = 1, vertigo = 1,
+	follow = 1, track = 1, whip = 1, whipOut = 1, dur = 1, delay = 1, ease = 1, still = 1, handheld = 1}
+local WHIP_IN, WHIP_OUT = 0.18, 0.12   -- seconds
 local function camApply(c, lt, dur, t)
-	local k = smooth(lt / dur)
+	local m0 = c.delay or 0   -- c.dur: the move ends there and the frame holds (default: the whole shot)
+	local k = (EASE[c.ease or (c.dur and "out" or "smooth")] or smooth)((lt - m0) / math.max(c.dur or dur - m0, 0.01))
 	local pos, look = v3(c.from), v3(c.look)
+	local d0 = (look - pos).Magnitude
 	if c.to then pos = pos:Lerp(v3(c.to), k) end
 	if c.lookTo then look = look:Lerp(v3(c.lookTo), k) end
-	local amp = (c.still and 0 or 1) * (0.02 + 0.006 * (look - pos).Magnitude)
+	local a = A[c.track or c.follow]   -- follow: the look goes with the actor; track: the whole camera does
+	if a and a.move then look += a.move; if c.track then pos += a.move end end
+	if c.orbit then pos = look + CFrame.Angles(0, math.rad(c.orbit) * k, 0) * (pos - look) end   -- degrees around the look point
+	if c.dolly then pos = pos:Lerp(look, math.min(c.dolly, 0.9) * k) end   -- share of the distance: 0.2 = 20 % closer, -0.2 = further
+	local f = c.fov or 50
+	if c.fovTo then f = lerp(f, c.fovTo, k) end
+	if c.vertigo then   -- the subject keeps its size while the background stretches (with dolly or to)
+		f = math.clamp(math.deg(2 * math.atan(math.tan(math.rad(f) / 2) * d0 / math.max((look - pos).Magnitude, 0.1))), 5, 110)
+	end
+	local turn = 0   -- whip pans: + turns left; the same sign on whipOut then whip hides the cut
+	if c.whip then turn -= c.whip * (1 - easeOut(lt / WHIP_IN)) end
+	if c.whipOut then turn += c.whipOut * clamp01((lt - dur + WHIP_OUT) / WHIP_OUT) ^ 2 end
+	if turn ~= 0 then look = pos + CFrame.Angles(0, math.rad(turn), 0) * (look - pos) end
+	local amp = (c.still and 0 or c.handheld or 1) * D.HANDHELD * (0.02 + 0.006 * (look - pos).Magnitude)
 	pos += Vector3.new(math.sin(TAU * 0.37 * t + 0.4) * amp, math.sin(TAU * 0.29 * t + 1.1) * amp * 0.7, math.sin(TAU * 0.23 * t + 2) * amp * 0.5)
 	look += Vector3.new(math.sin(TAU * 0.31 * t + 2.3), math.sin(TAU * 0.41 * t + 0.2) * 0.6, 0) * amp * 1.4
 	local cam = workspace.CurrentCamera
 	cam.CameraType = Enum.CameraType.Scriptable
-	local f = c.fov or 50
 	if D.ROTATE then f = math.deg(2 * math.atan(math.tan(math.rad(f) / 2) * 9 / 16)) end
 	cam.FieldOfView = f
-	cam.CFrame = CFrame.lookAt(pos, look) * (D.ROTATE and CFrame.Angles(0, 0, math.pi / 2) or CFrame.new())
+	local roll = math.rad(lerp(c.roll or 0, c.rollTo or c.roll or 0, k))
+	cam.CFrame = CFrame.lookAt(pos, look) * CFrame.Angles(0, 0, roll + (D.ROTATE and math.pi / 2 or 0))
 	return pos, look, cam.FieldOfView
 end
 
 local SETS = Config.sets
-local function setLight(path, on)
+-- Whatever the Director changes in the place's own objects (Lighting, lamps, windows) goes through keep(): it remembers the value the place had,
+-- so that every shot starts from the place as it was saved and D.reset() puts everything back. A value changed by hand in the meantime is the new base.
+local kept = {}   -- instance -> {property -> {base, last value written}}
+local function placeValue(inst, prop)
+	local k = kept[inst]
+	local e = k and k[prop]
+	if not e then return inst[prop] end
+	if inst[prop] ~= e[2] then e[1] = inst[prop]; e[2] = e[1] end
+	return e[1]
+end
+local function keep(inst, prop, v)
+	local k = kept[inst]
+	if not k then k = {}; kept[inst] = k end
+	local cur = inst[prop]
+	local e = k[prop]
+	if not e then e = {cur, cur}; k[prop] = e elseif cur ~= e[2] then e[1] = cur end
+	if cur ~= v then inst[prop] = v end
+	e[2] = inst[prop]
+end
+local function back(inst, prop) keep(inst, prop, placeValue(inst, prop)) end
+local lamps, glows = {}, {}   -- the lamps and the "Glow" parts touched so far
+local function setLight(path, on)   -- on = true | false | a number: that share of the lamp's own brightness
 	local p = workspace
 	for name in path:gmatch("[^%.]+") do p = p and p:FindFirstChild(name) end
-	if p then for _, l in p:GetDescendants() do if l:IsA("Light") then l.Enabled = on end end
-		if p:IsA("Light") then p.Enabled = on end end
+	if not p then return end
+	local list = p:GetDescendants()
+	table.insert(list, p)
+	for _, l in list do
+		if l:IsA("Light") then
+			lamps[l] = true
+			if type(on) == "number" then keep(l, "Enabled", on > 0); keep(l, "Brightness", placeValue(l, "Brightness") * on)
+			else keep(l, "Enabled", on); back(l, "Brightness") end
+		end
+	end
 end
 D.setLight = setLight
--- colour grade per set (ColorCorrection / Bloom / Atmosphere); sets without one get the place's own values
+local function lampsBack()
+	for l in lamps do if l.Parent then back(l, "Enabled"); back(l, "Brightness") else lamps[l] = nil; kept[l] = nil end end
+end
+-- parts tagged "Glow" (windows, bulbs, signs) turn to Neon in the sets that ask for it: glow = true (all) or a share (0.4 = four windows in ten,
+-- always the same ones). Attribute Glow = "#colour" picks the lit colour. In the other sets they stay as built.
+local CollectionService = game:GetService("CollectionService")
+local glowNow = false
+local function setGlow(share)
+	share = share == true and 1 or share or false
+	if glowNow == share then return end
+	glowNow = share
+	if share then for _, q in CollectionService:GetTagged("Glow") do if q:IsA("BasePart") then glows[q] = true end end end
+	for q in glows do
+		if not q.Parent then glows[q] = nil; kept[q] = nil; continue end
+		local pos = q.Position
+		local h = (math.sin(pos.X * 12.9898 + pos.Y * 78.233 + pos.Z * 37.719) * 43758.5453) % 1
+		if share and h < share then
+			local col = q:GetAttribute("Glow")
+			keep(q, "Material", Enum.Material.Neon); keep(q, "Color", Color3.fromHex(type(col) == "string" and col or "#AC643A"))
+		else back(q, "Material"); back(q, "Color") end
+	end
+end
+-- the light of a set (Config.sets). Fields a set leaves out go back to what the place itself has.
+local SET_FIELDS = {lat = "GeographicLatitude", diffuse = "EnvironmentDiffuseScale", specular = "EnvironmentSpecularScale", soft = "ShadowSoftness"}
+local hasStyle = pcall(function() return Lighting.LightingStyle end)
+local function applySet(L)
+	keep(Lighting, "ClockTime", L.clock)
+	keep(Lighting, "Brightness", L.bright)
+	keep(Lighting, "ExposureCompensation", L.exposure or 0)
+	keep(Lighting, "Ambient", Color3.fromHex(L.amb or "#0B0F22"))
+	keep(Lighting, "OutdoorAmbient", Color3.fromHex(L.out or "#141A36"))
+	for k, prop in SET_FIELDS do
+		if L[k] then keep(Lighting, prop, L[k]) else back(Lighting, prop) end
+	end
+	if L.shift then keep(Lighting, "ColorShift_Top", Color3.fromHex(L.shift)) else back(Lighting, "ColorShift_Top") end
+	if hasStyle then
+		if L.style then keep(Lighting, "LightingStyle", Enum.LightingStyle[L.style]) else back(Lighting, "LightingStyle") end
+	end
+	local sr = Lighting:FindFirstChild("SunRays")
+	if sr then
+		if L.rays then keep(sr, "Intensity", L.rays[1]); keep(sr, "Spread", L.rays[2]) else back(sr, "Intensity"); back(sr, "Spread") end
+	end
+end
 local GRADES = {
 	default = {cc = {Color3.new(1, 1, 1), 0, 0, 0}, bloom = {0.4, 24, 1.5}, atm = {0.3, Color3.fromRGB(199, 199, 199), Color3.fromRGB(106, 112, 125), 0, 0}},
 	cold = {cc = {Color3.fromRGB(205, 215, 255), -0.04, 0.3, -0.75}, bloom = {0.3, 24, 1.8}, atm = {0.3, Color3.fromRGB(199, 199, 199), Color3.fromRGB(106, 112, 125), 0, 0}},
@@ -389,18 +578,32 @@ local GRADES = {
 	indoor = {cc = {Color3.fromRGB(255, 246, 236), 0, 0.14, 0}, bloom = {0.25, 20, 2.4}, atm = {0.3, Color3.fromRGB(199, 199, 199), Color3.fromRGB(106, 112, 125), 0, 0}},
 	-- late afternoon: orange-pink, more contrast, orange haze with a glare toward the sun
 	sunset = {cc = {Color3.fromRGB(255, 214, 180), 0, 0.15, 0.15}, bloom = {0.6, 30, 1.3}, atm = {0.22, Color3.fromRGB(255, 160, 110), Color3.fromRGB(150, 70, 90), 1.0, 0.5}},
+	-- three outdoor moments with more air (sets sun, dusk, moon of Config): 6th value of atm = Offset
+	sun = {cc = {Color3.fromHex("#FFFBF4"), 0, 0.1, 0.16}, bloom = {0.35, 24, 1.9}, atm = {0.27, Color3.fromHex("#C9DDF0"), Color3.fromHex("#8DA2BE"), 1.0, 0.2, 0.15}},
+	dusk = {cc = {Color3.fromHex("#FFE9D2"), 0, 0.12, 0.16}, bloom = {0.5, 28, 1.5}, atm = {0.38, Color3.fromHex("#FFB0A6"), Color3.fromHex("#A0568C"), 3.4, 0.35, 0}},
+	moon = {cc = {Color3.fromHex("#F4F5FF"), 0, 0.1, 0.12}, bloom = {0.6, 26, 1.3}, atm = {0.27, Color3.fromHex("#4A5488"), Color3.fromHex("#232A4C"), 1.7, 0, 0}},
 }
 D.GRADES = GRADES
 local function applyGrade(g)
 	local cc, bl, at = Lighting:FindFirstChild("ColorCorrection"), Lighting:FindFirstChild("Bloom"), Lighting:FindFirstChild("Atmosphere")
 	if cc then cc.TintColor, cc.Brightness, cc.Contrast, cc.Saturation = g.cc[1], g.cc[2], g.cc[3], g.cc[4] end
 	if bl then bl.Intensity, bl.Size, bl.Threshold = g.bloom[1], g.bloom[2], g.bloom[3] end
-	if at then at.Density, at.Color, at.Decay, at.Haze, at.Glare = g.atm[1], g.atm[2], g.atm[3], g.atm[4], g.atm[5] end
+	if at then
+		at.Density, at.Color, at.Decay, at.Haze, at.Glare = g.atm[1], g.atm[2], g.atm[3], g.atm[4], g.atm[5]
+		if g.atm[6] then keep(at, "Offset", g.atm[6]) else back(at, "Offset") end
+	end
 end
 -- back to the place's own look (after an Edit preview)
 function D.reset()
 	if D.VFX then D.VFX.clear() end
 	applyGrade(GRADES.default)
+	-- the place's own light, lamps and windows: a preview must not be saved into the place
+	for inst, k in kept do
+		if inst.Parent then for prop in k do back(inst, prop) end else kept[inst] = nil end
+	end
+	glowNow = false
+	local fl = stage and stage:FindFirstChild("FilmLight")
+	if fl then for _, q in fl:GetChildren() do q.L.Enabled = false end end
 	for _, x in state.hidden or {} do x.LocalTransparencyModifier = 0 end
 	state = {}
 end
@@ -426,7 +629,7 @@ function D.shotIndex(t)
 	return idx
 end
 
-local function placeProps(s, roots, lt, dur)
+local function placeProps(s, roots, lt, dur, camPos)
 	local used = {}
 	for _, pr in s.props or {} do
 		local list = pool[pr.kind]
@@ -469,7 +672,7 @@ local function placeProps(s, roots, lt, dur)
 				if pr.sway then p += Vector3.new(sw * pr.sway, 0, 0) end
 				cf = CFrame.new(p) * CFrame.Angles(0, math.rad((pr.rot or 0) + (pr.spin or 0) * lt), pr.cylUp and math.rad(90) or 0)   -- spin: deg per shot-second
 					* CFrame.Angles(0, 0, sw * 0.45) * CFrame.Angles(math.rad((pr.tiltX or 0) + (pr.tumble or 0) * mt), 0, 0)
-				if pr.billboard then cf = CFrame.lookAt(p, v3(s.cam.from)) end
+				if pr.billboard then cf = CFrame.lookAt(p, camPos) end
 			end
 			if (pr.show and lt < pr.show) or (pr.hideAt and lt >= pr.hideAt) then cf = nil end
 			if q:IsA("Model") then
@@ -507,6 +710,43 @@ local function placeProps(s, roots, lt, dur)
 	end
 end
 
+-- a film light on the subject of every shot of a set that asks for it. In Config.sets: key = {"#FFEEDC", 0.8} (soft, from one side and above),
+-- rim = {"#FFC45A", 2.4} (coloured, from behind, on the other side). In a shot: keylight = {side = 1, key = 1.2, rim = 0.5, d = 5, low = true},
+-- or keylight = false. side 1 = key on the camera's right. No shadows: on a shirt they draw a cross-hatch.
+local function filmLight(L, s, pos, look)
+	local f = stage:FindFirstChild("FilmLight")
+	if not (L.key or L.rim) or s.keylight == false or (look - pos).Magnitude < 0.05 then
+		if f then for _, q in f:GetChildren() do q.L.Enabled = false end end
+		return
+	end
+	if not f then
+		f = Instance.new("Folder"); f.Name = "FilmLight"
+		for _, n in {"Key", "Rim"} do
+			local q = mkpart(f, n, Vector3.new(0.2, 0.2, 0.2), HIDE, "#FFFFFF")
+			q.Transparency = 1; q.CastShadow = false; q.CanQuery = false; q.CanTouch = false
+			local l = Instance.new("SpotLight"); l.Name = "L"; l.Face = Enum.NormalId.Front; l.Shadows = false; l.Enabled = false; l.Parent = q
+		end
+		f.Parent = stage
+	end
+	local o = s.keylight or {}
+	local fw = (look - pos).Unit
+	local flat = Vector3.new(fw.X, 0, fw.Z)
+	flat = flat.Magnitude > 0.05 and flat.Unit or Vector3.zAxis
+	local right = flat:Cross(Vector3.yAxis)
+	local th = math.tan(math.rad(workspace.CurrentCamera.FieldOfView) / 2)
+	local width = (look - pos).Magnitude * 2 * (D.ROTATE and th or th * 9 / 16)   -- of the 9:16 frame, at the subject
+	local d = o.d or math.clamp(width * 1.35, 3.6, 9)
+	local side = o.side or -1
+	local kp = look - flat * d * 0.8 + right * side * d * 0.75 + Vector3.new(0, o.low and -d * 0.35 or d * 0.6, 0)
+	local rp = look + flat * d * 0.6 - right * side * d * 0.55 + Vector3.new(0, d * 0.75, 0)
+	for _, q in {{f.Key, kp, L.key, o.key or 1, 80}, {f.Rim, rp, L.rim, o.rim or 1, 100}} do
+		local l = q[1].L
+		if q[3] and q[3][2] * q[4] > 0 then
+			q[1].CFrame = CFrame.lookAt(q[2], look)
+			l.Color = Color3.fromHex(q[3][1]); l.Brightness = q[3][2] * q[4]; l.Range = math.min(60, d * 2.6); l.Angle = q[5]; l.Enabled = true
+		elseif l.Enabled then l.Enabled = false end
+	end
+end
 function D.apply(t)
 	if not D.ready then D.setup() end
 	if not D.shots then D.shots = D.loadShots() end
@@ -516,14 +756,14 @@ function D.apply(t)
 	local start = math.max(s.t, 0)
 	local dur, lt = math.max(tEnd - start, 0.1), t - start
 	local L = assert(SETS[s.set or "default"], "Unknown lighting set")
-	if Lighting.ClockTime ~= L.clock then Lighting.ClockTime = L.clock end
-	if Lighting.Brightness ~= L.bright then Lighting.Brightness = L.bright end
-	Lighting.ExposureCompensation = L.exposure or 0
-	Lighting.Ambient = Color3.fromHex(L.amb or "#0B0F22")
-	Lighting.OutdoorAmbient = Color3.fromHex(L.out or "#141A36")
+	applySet(L)
 	if state.lights ~= idx then
 		state.lights = idx
+		-- lamps: the place's own state, then the set's lamps, then the shot's. A shot never depends on the one played before it.
+		lampsBack()
+		for path, on in L.lights or {} do setLight(path, on) end
 		for path, on in s.lights or {} do setLight(path, on) end
+		setGlow(L.glow)
 		-- parts hidden in this shot ("Path.To.Part" or "Path.To.Parent/ChildName" = every child with that name)
 		for _, x in state.hidden or {} do x.LocalTransparencyModifier = 0 end
 		state.hidden = {}
@@ -545,11 +785,12 @@ function D.apply(t)
 		if o then roots[name] = placeActor(a, o, lt, dur, t)
 		elseif not a.hidden then
 			a.m:PivotTo(HIDE); if a.mouth then a.mouth.CFrame = HIDE end
-			a.hidden = true
+			if a.plate then a.plate.CFrame = HIDE end
+			a.hidden = true; a.move = nil
 		end
 	end
-	placeProps(s, roots, lt, dur)
-	local camPos = camApply(s.cam, lt, dur, t)   -- (applied again at the end)
+	local camPos, camLook = camApply(s.cam, lt, dur, t)   -- (applied again at the end)
+	placeProps(s, roots, lt, dur, camPos)
 	local used = 0
 	for _, b in s.bubbles or {} do
 		if lt >= (b.delay or 0) then
@@ -601,7 +842,7 @@ function D.apply(t)
 						local r = (g.r or 1.6) * (0.55 + 0.45 * math.abs(math.sin(i * 1.7)))
 						q.CFrame = CFrame.new(c + Vector3.new(math.cos(a) * r, (g.h or 1.4) * math.sin(i * 3.1) + rise, math.sin(a) * r))
 					else   -- default: a halo in the camera plane around the head, a little toward the lens, never over the face
-						local fwd = (v3(s.cam.look) - v3(s.cam.from)).Unit
+						local fwd = (camLook - camPos).Unit
 						local rt = fwd:Cross(Vector3.yAxis).Unit
 						local upv = rt:Cross(fwd).Unit
 						local r = (g.r or 1.6) * (0.7 + 0.3 * math.abs(math.sin(i * 1.7)))
@@ -616,6 +857,7 @@ function D.apply(t)
 	for i = si + 1, #sparks do if sparks[i].CFrame ~= HIDE then sparks[i].CFrame = HIDE end end
 	if s.fx then s.fx(lt, t, dur) end
 	local pos, look, fov = camApply(s.cam, lt, dur, t)
+	filmLight(L, s, pos, look)
 	-- effects of the shot (VFX module): last, they follow the posed actors and the final camera
 	if D.VFX then pos, look, fov = D.VFX.apply(D, s, {lt = lt, t = t, dur = dur, idx = idx, roots = roots, A = A, pos = pos, look = look, fov = fov}) end
 	return idx, pos, look, fov
@@ -631,7 +873,13 @@ function D.plan(hold, first, last, speed, longHold)
 	for i = first, last do
 		local s0 = math.max(D.shots[i].t, 0)
 		local s1 = D.shots[i + 1] and D.shots[i + 1].t or D.END
-		local h = (i > first and D.shots[i].set ~= D.shots[i - 1].set) and longHold or hold
+		-- the light needs about 5 s to settle after a change of place: a new set, or a camera that jumps more than 40 studs
+		local far = false
+		if i > first then
+			local a, b = D.shots[i].cam, D.shots[i - 1].cam
+			if type(a) == "table" and type(b) == "table" and a.from and b.from then far = (v3(a.from) - v3(b.from)).Magnitude > 40 end
+		end
+		local h = (i > first and (D.shots[i].set ~= D.shots[i - 1].set or far)) and longHold or hold
 		table.insert(segs, {shot = i, rec = rec, hold = h, film0 = s0, dur = s1 - s0})
 		rec += h + (s1 - s0) / speed
 	end
@@ -719,6 +967,15 @@ end
 
 -- the effects library sits next to this Director; a place made before it existed simply runs without effects
 local vfx = script.Parent:FindFirstChild("VFX")
-if vfx then D.VFX = require(vfx) end
+if vfx then
+	D.VFX = require(vfx)
+	-- effect packs: every ModuleScript named Pack...VFX next to this Director adds its kinds (PackPlusVFX ships with the kit, a series adds its own)
+	for _, m in script.Parent:GetChildren() do
+		if m:IsA("ModuleScript") and m.Name:match("^Pack.*VFX$") then
+			local ok, err = pcall(function() require(m)(D) end)
+			if not ok then warn("VFX pack " .. m.Name .. ": " .. tostring(err)) end
+		end
+	end
+end
 
 return D

@@ -11,7 +11,7 @@ Le bilan contient le contrôle `maj` (« Kit à jour »), qui compare la version
 - `attention` : annonce-le en tête du bilan avec `version_disponible`, deux ou trois nouveautés tirées de `nouveautes` et le `lien`, puis propose la mise à jour **avant** de produire. Rien sans le oui du créateur.
 - Kit cloné (dossier `.git`) : montre d’abord `git status`. S’il a modifié des fichiers du kit, ne les écrase pas : demande-lui quoi en faire. Puis `git pull`.
 - Kit téléchargé en ZIP : guide-le. Télécharger le ZIP de la release, l’extraire dans un nouveau dossier, y copier `Mon studio/` (Obsidian fermé), relancer le lanceur depuis ce dossier.
-- Les places Studio déjà créées gardent leur ancien moteur. Si la nouveauté touche `moteur/`, propose de reporter `Director.lua` dans le ModuleScript `Director` de chaque place, en Edit, d’ajouter les modules qui manquent (`VFX.lua` depuis la 1.4) et, à la main, les nouvelles entrées de `Config.lua` sans toucher à ses réglages. Sauvegarde, puis nouveau Play.
+- Les places Studio déjà créées gardent leur ancien moteur. Si la nouveauté touche `moteur/`, propose de mettre à jour chaque place : Studio fermé, `PY outils/place.py --maj "Mon studio/Series/<serie>/Studio/Serie.rbxlx"`. L’outil remplace `Director`, `VFX`, `Talk`, `Mouths` et les packs d’effets, ajoute les modules qui manquent, ne touche ni à `Config`, `Faces`, `Shots`, `Timing`, `Lips`, ni au casting, ni aux décors, et garde une copie de l’ancienne place à côté. Les nouvelles entrées de `Config.lua` (réglages `sun`, `dusk`, `moon`, `room`, `roles`) se recopient à la main, sans toucher aux réglages de la série. Rouvre la place, lance un Play d’essai.
 - `inconnu` (hors ligne, GitHub muet) : n’en parle pas.
 
 ## Connexions MCP, depuis la session
